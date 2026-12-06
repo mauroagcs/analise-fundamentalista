@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#2a78d6">
+<meta name="theme-color" content="#163a66">
 <title>Sócio de Empresas</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -18,7 +18,8 @@
   --accent:#2a78d6; --good:#0d7a4e; --bad:#c0392b; --neg:#eb6834;
   --okbg:#e3f5ec; --warnbg:#fff4d6; --warnink:#7a5600; --track:#e9e9e4;
   --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4;
-  --tab:60px;
+  --tab:60px; --band:#163a66; --bandink:#fff; --bandmut:#c9d8ec;
+  --t1:#0f7a4f; --t2:#5f8f27; --t3:#c0820f; --t4:#b4412f; --t0:var(--line);
 }
 @media (prefers-color-scheme:dark){
   :root{
@@ -26,30 +27,36 @@
     --accent:#3987e5; --good:#3ecf8e; --bad:#ff7b6b; --neg:#d95926;
     --okbg:#12301f; --warnbg:#3a2f10; --warnink:#f1c76a; --track:#2a2a27;
     --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181;
+    --band:#10284a; --bandmut:#a9bedb;
   }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+.tkf{font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif;font-weight:750;letter-spacing:.2px}
 body.noscroll{overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 h1,h2,h3{margin:0;line-height:1.2}
 .muted{color:var(--ink2)}
 .small{font-size:13px}
-#tela{padding:12px 12px calc(var(--tab) + 28px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+#tela{padding:0 12px calc(var(--tab) + 28px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
 
 /* barra de abas */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(4,1fr);
   background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:var(--tab);
   text-decoration:none;color:var(--ink2);font-size:12px}
-.tabbar a span{font-size:22px;line-height:1}
+.tabbar a svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabbar a[aria-current=page]{color:var(--accent);font-weight:600}
 
 /* topo e controles */
-.topo{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:4px 2px 10px}
-.topo h1{font-size:22px}
+.banda{background:var(--band);color:var(--bandink);margin:0 -12px 10px;padding:calc(env(safe-area-inset-top) + 14px) 14px 14px}
+.topo{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 10px}
+.topo h1{font-size:21px;font-weight:750;letter-spacing:-.2px}
+.topo span{color:var(--bandmut);font-size:12px}
+.banda .topo:last-child{margin:0}
+.banda .inp{border:0;background:#fff;color:#161614}
 .ctl{display:grid;gap:8px;margin-bottom:10px}
 .inp{width:100%;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:16px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -58,28 +65,32 @@ select.inp{appearance:none;-webkit-appearance:none;padding-right:30px;
   background-position:calc(100% - 17px) 20px,calc(100% - 12px) 20px;background-size:5px 5px;background-repeat:no-repeat}
 .chips{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:0 0 auto;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);
+.chip{flex:0 0 auto;min-height:40px;padding:0 14px;font-size:15px;border-radius:22px;border:1px solid var(--line);background:var(--card);
   display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.chip[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff;font-weight:600}
+.chip[aria-pressed=true]::before{content:"✓";font-weight:700}
 .chip button{border:0;background:none;min-width:30px;min-height:30px;font-size:20px;line-height:1;color:var(--ink2)}
 .hint{font-size:13px;color:var(--ink2);margin:0 2px 8px}
-#contagem{font-weight:600;margin:6px 2px 8px}
+#contagem{font-size:13px;color:var(--ink2);margin:6px 2px 8px}
 
 /* cartões */
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;cursor:pointer}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 12px 12px 16px;margin-bottom:10px;cursor:pointer;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--cor,var(--t0))}
+.tn{display:inline-block;color:#fff;background:var(--cor);border-radius:6px;padding:0 6px;font-size:12px;font-weight:700;margin-right:4px}
 .card:active{background:var(--chip)}
 .l1{display:flex;align-items:center;gap:8px}
-.tk{font-size:18px;font-weight:700;flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.tk{font-size:18px;flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .px{font-weight:600;white-space:nowrap}
 .star{flex:0 0 auto;width:44px;height:44px;margin:-6px -8px -6px 0;border:0;background:none;font-size:24px;color:var(--ink2);border-radius:22px}
 .star.on{color:#eda100}
 .l2{font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 0 8px}
 .mets{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 .mets div{display:flex;flex-direction:column;min-width:0}
-.ml{font-size:11px;color:var(--ink2);text-transform:uppercase;letter-spacing:.02em}
+.ml{font-size:12px;color:var(--ink2)}
 .mv{font-weight:600;font-size:15px;white-space:nowrap}
 .b{font-size:11px;font-weight:600;padding:2px 7px;border-radius:10px;background:var(--chip);color:var(--ink2);white-space:nowrap}
 .b.ok{background:var(--okbg);color:var(--good)}
+.cons{color:var(--good);font-weight:600}
 .b.fin{background:var(--warnbg);color:var(--warnink)}
 .b.q{background:#dbeafe;color:#1e4f8f}
 @media (prefers-color-scheme:dark){.b.q{background:#1b2d4a;color:#9cc3ff}}
@@ -99,28 +110,31 @@ details.sobre p{margin:0 0 10px;font-size:14px;color:var(--ink2)}
 #detalhe{position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;
   padding-bottom:calc(var(--tab) + 28px + env(safe-area-inset-bottom))}
 #detalhe[hidden]{display:none}
-.dtop{position:sticky;top:0;z-index:5;height:56px;display:flex;align-items:center;gap:6px;padding:0 8px;
-  background:var(--card);border-bottom:1px solid var(--line)}
-.back{min-width:48px;height:44px;border:0;background:none;font-size:15px;color:var(--accent);font-weight:600;border-radius:10px}
+.dtop{position:sticky;top:0;z-index:5;min-height:56px;display:flex;align-items:center;gap:6px;padding:env(safe-area-inset-top) 8px 0;
+  background:var(--band);color:var(--bandink)}
+.back{min-width:48px;height:44px;border:0;background:none;font-size:15px;color:#fff;font-weight:600;border-radius:10px}
 .dtop .dt{flex:1;min-width:0;line-height:1.15}
 .dtop .dt b{display:block;font-size:17px}
-.dtop .dt span{display:block;font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dtop .star{margin:0}
+.dtop .dt span{display:block;font-size:12px;color:var(--bandmut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dtop .star{margin:0;color:var(--bandmut)}.dtop .star.on{color:#f5b82e}
 .dwrap{max-width:720px;margin:0 auto;padding:0 12px}
-.dhead{padding:14px 2px 6px}
-.dprice{font-size:30px;font-weight:700}
+.dhead{padding:0 14px 16px;margin:0 -12px 8px;background:var(--band);color:var(--bandink)}
+.dhead .dsub{color:var(--bandmut)}
+.dhead .b{background:rgba(255,255,255,.14);color:#fff}
+.dhead .stat,.dhead button{color:var(--ink)}
+.dprice{font-size:32px;font-weight:750;padding-top:6px}
 .dsub{font-size:13px;color:var(--ink2);margin:2px 0 10px}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 .stat{display:flex;flex-direction:column;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 .stat .mv{font-size:16px}
 .seg{position:sticky;top:56px;z-index:4;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px 0;background:var(--bg)}
 .seg button{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;font-size:13px;padding:0 2px}
-.seg button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.seg button[aria-selected=true]{background:var(--band);border-color:var(--band);color:#fff;font-weight:600}
 .alert{border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
 .alert.warn{background:var(--warnbg);color:var(--warnink)}
 .alert.ok{background:var(--okbg);color:var(--good);font-weight:600}
 h3.sec{font-size:17px;margin:18px 2px 8px}
-h4.grp{font-size:12px;margin:16px 2px 6px;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em}
+h4.grp{font-size:14px;margin:16px 2px 6px;color:var(--ink2);font-weight:600}
 .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px}
 .checks{display:flex;flex-wrap:wrap;gap:6px}
 .checks .b{font-size:13px;padding:6px 10px;border-radius:16px}
@@ -181,7 +195,7 @@ textarea.nota{width:100%;min-height:84px;padding:10px 12px;border:1px solid var(
   font-size:16px;resize:vertical;margin:10px 0 6px}
 .acts{display:flex;gap:8px;align-items:center}
 .btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600}
-.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.pri{background:var(--band);border-color:var(--band);color:#fff}
 .salvo{margin-left:auto;font-size:12px;color:var(--ink2);min-width:56px;text-align:right}
 .empty{text-align:center;color:var(--ink2);padding:36px 12px}
 .empty b{display:block;font-size:40px;margin-bottom:6px}
@@ -199,10 +213,10 @@ textarea.nota{width:100%;min-height:84px;padding:10px 12px;border:1px solid var(
 <section id="detalhe" hidden></section>
 <div id="toast" role="status" aria-live="polite"><span id="toastmsg"></span><button id="toastbtn" type="button"></button></div>
 <nav class="tabbar" aria-label="Seções">
-  <a href="#/" data-tab="screener"><span>🔎</span>Screener</a>
-  <a href="#/comparar" data-tab="comparar"><span>⚖️</span>Comparar</a>
-  <a href="#/favoritas" data-tab="favoritas"><span>⭐</span>Favoritas</a>
-  <a href="#/sobre" data-tab="sobre"><span>ℹ️</span>Sobre</a>
+  <a href="#/" data-tab="screener"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>Screener</a>
+  <a href="#/comparar" data-tab="comparar"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Comparar</a>
+  <a href="#/favoritas" data-tab="favoritas"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg>Favoritas</a>
+  <a href="#/sobre" data-tab="sobre"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>Sobre</a>
 </nav>
 
 <script>
@@ -362,11 +376,11 @@ function filtrar() {
 function metrica(rot, val) { return `<div><span class="ml">${rot}</span><span class="mv">${val}</span></div>`; }
 function cartao(a) {
   const m = a.i, fav = !!FAV[a.t];
-  return `<div class="card" data-t="${a.t}" role="link" tabindex="0" aria-label="Abrir ${a.t}">
-    <div class="l1"><div class="tk">${a.t}${a.socio ? '<span class="b ok">✓ Sócio</span>' : ''}${a.holder ? '<span class="b ok">🧭 Holder</span>' : ''}${a.ct ? `<span class="b" title="${esc(CTRL[a.ct])}">${CTRL[a.ct].split(' ')[0]}</span>` : ''}${a.sl ? `<span class="b ${a.sl.ok >= 4 ? 'ok' : ''}" title="Selo de consistência">◆ ${a.sl.ok}/${a.sl.n}</span>` : ''}${a.f ? '<span class="b fin">🏦 à parte</span>' : ''}${FAV[a.t] && a.q.length ? '<span class="b q">🧊 quarentena</span>' : ''}</div>
+  return `<div class="card" data-t="${a.t}" style="--cor:var(--t${a.tr || 0})" role="link" tabindex="0" aria-label="Abrir ${a.t}">
+    <div class="l1"><div class="tk"><span class="tkf">${a.t}</span>${a.socio ? '<span class="b ok">Sócio</span>' : ''}${a.holder ? '<span class="b ok">Holder</span>' : ''}${a.ct === 'estatal' ? '<span class="b">Estatal</span>' : ''}${a.f ? '<span class="b fin">à parte</span>' : ''}${FAV[a.t] && a.q.length ? '<span class="b q">🧊 quarentena</span>' : ''}</div>
       <div class="px">${fmt(a.c, 'preco')}</div>
       <button class="star ${fav ? 'on' : ''}" data-star="${a.t}" aria-label="${fav ? 'Remover das favoritas' : 'Adicionar às favoritas'}">${fav ? '★' : '☆'}</button></div>
-    <div class="l2">${a.ps && a.ps <= 3 ? `🏆 ${a.ps}º do setor · ` : ''}${a.tr ? `🎚️ T${a.tr}${a.tg ? '⚠️' : ''} · ` : ''}${esc(a.n)} · ${esc(a.s || '—')}</div>
+    <div class="l2">${a.tr ? `<span class="tn">T${a.tr}</span>${a.tg ? '⚠️ ' : ''}` : ''}${a.sl ? `<span class="${a.sl.ok >= 4 ? 'cons' : ''}" title="Selo de consistência">◆ ${a.sl.ok}/${a.sl.n}</span> · ` : ''}${a.ps && a.ps <= 3 ? `${a.ps}º do setor, ` : ''}${esc(a.s || '—')}</div>
     <div class="mets">${metrica('ROE', fmt(m.roe, 'pct'))}${metrica('P/L', fmt(m.pl, 'x'))}${metrica('Yield', fmt(m.dy, 'pct'))}${metrica('Dív/EBITDA', a.f ? 'à parte' : fmt(m.div_liq_ebitda, 'x'))}</div></div>`;
 }
 function desenharLista() {
@@ -382,20 +396,20 @@ function desenharLista() {
 function telaScreener() {
   const setores = Object.keys(D.med).sort((a, b) => a.localeCompare(b));
   $('#tela').innerHTML = `
-    <div class="topo"><h1>Sócio de Empresas</h1><span class="small muted">prévia · dados de ${esc(dataBR(D.gerado_em))}</span></div>
+    <div class="banda"><div class="topo"><h1>Sócio de Empresas</h1><span>dados de ${esc(dataBR(D.gerado_em).split(' ')[0])}</span></div>
+      <input class="inp" id="busca" type="search" placeholder="Buscar ticker ou empresa" value="${esc(ST.q)}" autocomplete="off" enterkeyhint="search"></div>
     <div class="ctl">
-      <input class="inp" id="busca" type="search" placeholder="Buscar ticker ou empresa" value="${esc(ST.q)}" autocomplete="off" enterkeyhint="search">
       <div class="chips">
-        <button class="chip" id="chipSocio" aria-pressed="${ST.socio}">🤝 Filtro Sócio</button>
-        <button class="chip" id="chipHolder" aria-pressed="${ST.holder}">🧭 Filtro Holder</button>
-        <button class="chip" id="chipCons" aria-pressed="${ST.cons}">◆ Consistentes (≥4/5)</button>
-        <button class="chip" id="chipEst" aria-pressed="${ST.semEst}">🚫 Sem estatais</button>
-        <button class="chip" id="chipOn" aria-pressed="${ST.on}">Só ON (final 3)</button>
+        <button class="chip" id="chipSocio" aria-pressed="${ST.socio}">Filtro Sócio</button>
+        <button class="chip" id="chipHolder" aria-pressed="${ST.holder}">Filtro Holder</button>
+        <button class="chip" id="chipCons" aria-pressed="${ST.cons}">Consistentes</button>
+        <button class="chip" id="chipEst" aria-pressed="${ST.semEst}">Sem estatais</button>
+        <button class="chip" id="chipOn" aria-pressed="${ST.on}">Só ON</button>
       </div>
       <div class="row2">
         <select class="inp" id="setor" aria-label="Setor"><option value="">Todos os setores</option>${setores.map(s => `<option ${s === ST.setor ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
-        <select class="inp" id="top" aria-label="Top do setor">${[[0, 'Todas as posições no setor'], [1, 'Só a melhor de cada setor'], [2, 'Top 2 de cada setor'], [3, 'Top 3 de cada setor']].map(([v, r]) => `<option value="${v}" ${v === ST.top ? 'selected' : ''}>🏆 ${r}</option>`).join('')}</select>
-        <select class="inp" id="tier" aria-label="Tier Holder">${[[0, 'Qualquer Tier Holder'], [1, 'Tier Holder 1'], [2, 'Tier Holder até 2'], [3, 'Tier Holder até 3']].map(([v, r]) => `<option value="${v}" ${v === ST.tier ? 'selected' : ''}>🎚️ ${r}</option>`).join('')}</select>
+        <select class="inp" id="top" aria-label="Top do setor">${[[0, 'Qualquer posição'], [1, '1º do setor'], [2, 'Top 2 do setor'], [3, 'Top 3 do setor']].map(([v, r]) => `<option value="${v}" ${v === ST.top ? 'selected' : ''}>${r}</option>`).join('')}</select>
+        <select class="inp" id="tier" aria-label="Tier Holder">${[[0, 'Qualquer tier'], [1, 'Tier 1'], [2, 'Tier 1–2'], [3, 'Tier 1–3']].map(([v, r]) => `<option value="${v}" ${v === ST.tier ? 'selected' : ''}>${r}</option>`).join('')}</select>
         <select class="inp" id="ordem" aria-label="Ordenar por">${Object.entries(ORDENS).map(([k, v]) => `<option value="${k}" ${k === ST.ordem ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>
       </div>
     </div>
@@ -593,7 +607,7 @@ function abrirDetalhe(t, aba) {
       <div class="dt"><b>${a.t}</b><span>${esc(a.n)}</span></div>
       <button class="star ${FAV[t] ? 'on' : ''}" data-star="${t}" aria-label="Favoritar">${FAV[t] ? '★' : '☆'}</button></header>
       <div class="dwrap"><div class="dhead"><div class="dprice">${fmt(a.c, 'preco')}</div>
-        <div class="dsub">${esc(a.tp)} · ${esc(a.s || 'setor n/d')}${a.ss ? ' › ' + esc(a.ss) : ''}${a.ps ? `<br>🏆 ${a.ps}º de ${a.ns} no setor (nota de qualidade ${a.nq})` : ''}${a.tr ? `<br>🎚️ Tier Holder ${a.tr} (risco ${a.rk})${a.tg ? ' · ⚠️ PN sem tag along conhecido' : ''}` : ''}<br>último balanço: ${esc(a.ub || 'n/d')}</div>
+        <div class="dsub">${esc(a.tp)} · ${esc(a.s || 'setor n/d')}${a.ss ? ' › ' + esc(a.ss) : ''}${a.ps ? `<br>${a.ps}º de ${a.ns} no setor (nota de qualidade ${a.nq})` : ''}${a.tr ? `<br><span class="tn" style="--cor:var(--t${a.tr})">T${a.tr}</span> Tier Holder ${a.tr} (risco ${a.rk})${a.tg ? ' · ⚠️ PN sem tag along conhecido' : ''}` : ''}<br>último balanço: ${esc(a.ub || 'n/d')}</div>
         <div class="checks" style="margin-bottom:6px">${a.ct ? `<span class="b">${esc(CTRL[a.ct])}</span>` : '<span class="b">❔ controle não identificado</span>'}${a.te ? `<span class="b">${esc(tipoCurto(a.te))}</span>` : ''}</div>
         ${a.f ? '<div class="alert warn">🏦 <b>Banco/seguradora — analisar à parte.</b> Dív./EBITDA e indicadores de dívida não se aplicam.</div>' : ''}
         <div class="stats">
@@ -627,7 +641,7 @@ function melhorDe(k, vals) {
 }
 function telaComparar() {
   const fav = Object.keys(FAV).filter(t => POR[t] && !CMP.includes(t));
-  let h = `<div class="topo"><h1>Comparar</h1><span class="small muted">de 2 a 5 ações</span></div>
+  let h = `<div class="banda"><div class="topo"><h1>Comparar</h1><span>de 2 a 5 ações</span></div></div>
     <div class="chips" style="flex-wrap:wrap;overflow:visible">${CMP.map((t, i) => `<span class="chip"><span class="dot" style="background:${COR(i)};margin:0"></span>${t}<button data-rmcmp="${t}" aria-label="Tirar ${t}">×</button></span>`).join('')}</div>
     <div class="ctl" style="margin-top:10px"><input class="inp" id="cmpq" type="search" placeholder="Buscar ação para adicionar" autocomplete="off"></div>
     <div id="cmpres" class="opts"></div>
@@ -675,17 +689,17 @@ function addCmp(t) {
 let notaTimer = {};
 function telaFavoritas() {
   const ts = Object.keys(FAV).filter(t => POR[t]);
-  let h = '<div class="topo"><h1>Favoritas</h1><span class="small muted">por setor</span></div>';
+  let h = '<div class="banda"><div class="topo"><h1>Favoritas</h1><span>por setor</span></div></div>';
   if (!store.on) h += '<div class="alert warn">Este navegador não permite guardar dados: as favoritas e notas somem ao fechar a página.</div>';
   if (!ts.length) h += '<div class="empty"><b>⭐</b>Nenhuma favorita ainda.<br>Toque na estrela ☆ de uma ação para guardá-la aqui.</div>';
   const grupos = {};
   ts.forEach(t => (grupos[POR[t].s || 'Setor não identificado'] ||= []).push(t));
   for (const s of Object.keys(grupos).sort((a, b) => a.localeCompare(b))) {
-    h += `<h3 class="sec">🏭 ${esc(s)} (${grupos[s].length})</h3>`;
+    h += `<h3 class="sec">${esc(s)} <span class="muted small">${grupos[s].length}</span></h3>`;
     for (const t of grupos[s].sort()) {
       const a = POR[t];
-      h += `<div class="card" style="cursor:default"><div class="l1"><div class="tk">${t}${a.socio ? '<span class="b ok">✓ Sócio</span>' : ''}${a.holder ? '<span class="b ok">🧭 Holder</span>' : ''}${a.ct ? `<span class="b">${CTRL[a.ct].split(' ')[0]}</span>` : ''}${a.f ? '<span class="b fin">🏦 à parte</span>' : ''}${a.q.length ? '<span class="b q">🧊 quarentena</span>' : ''}</div><div class="px">${fmt(a.c, 'preco')}</div></div>
-        <div class="l2">${esc(a.n)}</div>
+      h += `<div class="card" style="cursor:default;--cor:var(--t${a.tr || 0})"><div class="l1"><div class="tk"><span class="tkf">${t}</span>${a.socio ? '<span class="b ok">Sócio</span>' : ''}${a.holder ? '<span class="b ok">Holder</span>' : ''}${a.ct === 'estatal' ? '<span class="b">Estatal</span>' : ''}${a.f ? '<span class="b fin">🏦 à parte</span>' : ''}${a.q.length ? '<span class="b q">🧊 quarentena</span>' : ''}</div><div class="px">${fmt(a.c, 'preco')}</div></div>
+        <div class="l2">${a.tr ? `<span class="tn">T${a.tr}</span>` : ''}${esc(a.n)}</div>
         ${a.q.length ? `<div class="alert warn" style="margin-top:0">🧊 Quarentena: ${esc(a.q.join('; '))}. Pare de comprar e reavalie.</div>` : ''}
         <div class="mets">${metrica('ROE', fmt(a.i.roe, 'pct'))}${metrica('P/L', fmt(a.i.pl, 'x'))}${metrica('Yield', fmt(a.i.dy, 'pct'))}${metrica('Dív/EBITDA', a.f ? 'à parte' : fmt(a.i.div_liq_ebitda, 'x'))}</div>
         <textarea class="nota" data-nota="${t}" placeholder="Notas pessoais: por que quero ser sócio? O que vigiar?" aria-label="Notas de ${t}">${esc(FAV[t].nota || '')}</textarea>
@@ -697,7 +711,7 @@ function telaFavoritas() {
 
 /* =================================================================== SOBRE */
 function telaSobre() {
-  $('#tela').innerHTML = `<div class="topo"><h1>Sobre esta prévia</h1></div>
+  $('#tela').innerHTML = `<div class="banda"><div class="topo"><h1>Sobre esta prévia</h1></div></div>
     <div class="box" style="padding:14px"><p style="margin-top:0"><b>É um retrato.</b> Os dados foram gerados em <b>${esc(dataBR(D.gerado_em))}</b> a partir do app do computador. Para atualizar, rode <code>python gerar_mobile.py</code> lá e abra o arquivo novo.</p>
     <p><b>Funciona sem internet</b>, mas não busca cotações nem gera resumos — só mostra os que já estavam salvos. Os resumos de negócio são escritos pelo Claude Code a cada trimestre e publicados junto com os dados.</p>
     <p><b>Favoritas, notas e comparador</b> ficam guardados só neste navegador (não sincronizam com o app do computador).</p>
