@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS historico_cvm (
     cd_cvm INTEGER, ano INTEGER, nome TEXT,
     receita REAL, lucro REAL, lucro_ctrl REAL, patrimonio REAL, patrimonio_ctrl REAL,
     divida_bruta REAL, caixa REAL, ebit REAL, da REAL, fco REAL, capex REAL, dividendos REAL,
+    resultado_fin REAL,
     PRIMARY KEY (cd_cvm, ano));"""
 
 SCHEMA = f"""
@@ -47,7 +48,7 @@ def conectar() -> sqlite3.Connection:
     con.execute("PRAGMA journal_mode=WAL")
     con.executescript(SCHEMA)
     colunas = {r[1] for r in con.execute("PRAGMA table_info(historico_cvm)")}
-    if "dividendos" not in colunas:  # versão antiga: o histórico é só cache, recria e pede novo download
+    if "resultado_fin" not in colunas:  # versão antiga: o histórico é só cache, recria e pede novo download
         con.executescript("DROP TABLE historico_cvm;" + SCHEMA_HISTORICO)
         con.execute("DELETE FROM meta WHERE chave='historico_em'")
         con.commit()
@@ -171,14 +172,25 @@ def desfavoritar(ticker: str) -> None:
 
 # ---------- perfil gerado por IA (cache: evita pagar de novo pela mesma ação) ----------
 def ler_perfil(ticker: str) -> dict | None:
+    """Resumo do ticker ou, se não houver, de outra classe da mesma empresa (BBDC3 serve para BBDC4)."""
     with closing(conectar()) as con:
         r = con.execute("SELECT conteudo, modelo, gerado_em FROM perfil_ia WHERE ticker=?", (ticker,)).fetchone()
+        if not r:
+            r = con.execute("SELECT conteudo, modelo, gerado_em FROM perfil_ia WHERE substr(ticker, 1, 4)=? "
+                            "ORDER BY ticker LIMIT 1", (ticker[:4],)).fetchone()
     if not r:
         return None
     return {**json.loads(r[0]), "_modelo": r[1], "_gerado_em": r[2]}
 
 
-def salvar_perfil(ticker: str, perfil: dict, modelo: str) -> None:
+def ler_perfis() -> dict[str, dict]:
+    """Todos os resumos de IA: ticker -> perfil (com _modelo e _gerado_em)."""
+    with closing(conectar()) as con:
+        linhas = con.execute("SELECT ticker, conteudo, modelo, gerado_em FROM perfil_ia").fetchall()
+    return {t: {**json.loads(c), "_modelo": m, "_gerado_em": g} for t, c, m, g in linhas}
+
+
+def salvar_perfil(ticker: str, perfil: dict, modelo: str, gerado_em: str | None = None) -> None:
     with closing(conectar()) as con, con:
         con.execute("INSERT OR REPLACE INTO perfil_ia VALUES (?,?,?,?)",
-                    (ticker, json.dumps(perfil, ensure_ascii=False), modelo, agora()))
+                    (ticker, json.dumps(perfil, ensure_ascii=False), modelo, gerado_em or agora()))

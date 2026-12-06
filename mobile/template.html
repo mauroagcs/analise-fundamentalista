@@ -81,6 +81,15 @@ select.inp{appearance:none;-webkit-appearance:none;padding-right:30px;
 .b{font-size:11px;font-weight:600;padding:2px 7px;border-radius:10px;background:var(--chip);color:var(--ink2);white-space:nowrap}
 .b.ok{background:var(--okbg);color:var(--good)}
 .b.fin{background:var(--warnbg);color:var(--warnink)}
+.b.q{background:#dbeafe;color:#1e4f8f}
+@media (prefers-color-scheme:dark){.b.q{background:#1b2d4a;color:#9cc3ff}}
+.kv{margin:8px 0 0}
+.ia .p1{margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.ia .resto{display:none}
+.ia.aberto .p1{display:block;-webkit-line-clamp:unset;overflow:visible}
+.ia.aberto .resto{display:block}
+.lertudo{border:0;background:none;color:var(--accent);font-weight:600;min-height:44px;padding:0;margin-top:2px}
+.kv b{display:block;font-size:13px;color:var(--ink2);margin-top:8px}
 .mais{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600;margin:4px 0 12px}
 details.sobre{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px}
 details.sobre summary{min-height:44px;display:flex;align-items:center;font-weight:600}
@@ -104,8 +113,8 @@ details.sobre p{margin:0 0 10px;font-size:14px;color:var(--ink2)}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 .stat{display:flex;flex-direction:column;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 .stat .mv{font-size:16px}
-.seg{position:sticky;top:56px;z-index:4;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 0;background:var(--bg)}
-.seg button{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;font-size:14px}
+.seg{position:sticky;top:56px;z-index:4;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px 0;background:var(--bg)}
+.seg button{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;font-size:13px;padding:0 2px}
 .seg button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 .alert{border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
 .alert.warn{background:var(--warnbg);color:var(--warnink)}
@@ -226,7 +235,10 @@ const ACOES = D.acoes;
 const POR = Object.fromEntries(ACOES.map(a => [a.t, a]));
 const IND = D.ind;
 const INDK = Object.fromEntries(IND.map(i => [i.k, i]));
-ACOES.forEach(a => { a.busca = semAcento(a.t + ' ' + a.n); a.socio = a.cs.every(Boolean); });
+ACOES.forEach(a => { a.busca = semAcento(a.t + ' ' + a.n); a.socio = a.cs.every(Boolean); a.holder = a.hc.every(Boolean); });
+const EH_ON = t => /^[A-Z][A-Z0-9]{3}3$/.test(t);  // B3SA3 também é ON
+const CTRL = D.controles, TIPOS = D.tipos;
+const tipoCurto = k => (k && TIPOS[k] ? TIPOS[k].split(' (')[0] : '');
 const SEM_DIVIDA = new Set(['div_liq_ebitda', 'div_bruta_pl', 'div_liq_pl', 'ev_ebitda']);
 const GRUPOS = ['Valuation', 'Rentabilidade', 'Margens', 'Endividamento', 'Liquidez', 'Crescimento'];
 
@@ -318,10 +330,12 @@ function desenharTela() {
 window.addEventListener('hashchange', render);
 
 /* =================================================================== SCREENER */
-const ST = {q: '', socio: false, on: false, cons: false, setor: '', ordem: 'liq', limite: 60};
+const ST = {q: '', top: 0, tier: 0, socio: false, holder: false, semEst: false, on: false, cons: false, setor: '', ordem: 'liq', limite: 60};
 const ORDENS = {
   liq: ['Maior liquidez', a => a.i.liq_2m, -1],
   sl: ['Maior consistência', a => (a.sl ? a.sl.ok : null), -1],
+  hl: ['Maior selo Holder', a => (a.hl && a.hl.n ? a.hl.ok : null), -1],
+  rf: ['Menor peso dos juros', a => (a.hl ? a.hl.rf : null), 1],
   roe: ['Maior ROE', a => a.i.roe, -1],
   dy: ['Maior Div. Yield', a => a.i.dy, -1],
   ml: ['Maior margem líquida', a => a.i.mrg_liq, -1],
@@ -333,8 +347,9 @@ const ORDENS = {
 function filtrar() {
   const q = semAcento(ST.q.trim());
   const lista = ACOES.filter(a =>
-    (!ST.socio || a.socio) && (!ST.on || /^[A-Z]{4}3$/.test(a.t)) && (!ST.cons || (a.sl && a.sl.ok >= 4)) &&
-    (!ST.setor || a.s === ST.setor) && (!q || a.busca.includes(q)));
+    (!ST.socio || a.socio) && (!ST.holder || a.holder) && (!ST.semEst || a.ct !== 'estatal') &&
+    (!ST.on || EH_ON(a.t)) && (!ST.cons || (a.sl && a.sl.ok >= 4)) &&
+    (!ST.setor || a.s === ST.setor) && (!ST.top || (a.ps && a.ps <= ST.top)) && (!ST.tier || (a.tr && a.tr <= ST.tier)) && (!q || a.busca.includes(q)));
   const [, f, dir] = ORDENS[ST.ordem];
   return lista.sort((x, y) => {
     const a = f(x), b = f(y);
@@ -348,10 +363,10 @@ function metrica(rot, val) { return `<div><span class="ml">${rot}</span><span cl
 function cartao(a) {
   const m = a.i, fav = !!FAV[a.t];
   return `<div class="card" data-t="${a.t}" role="link" tabindex="0" aria-label="Abrir ${a.t}">
-    <div class="l1"><div class="tk">${a.t}${a.socio ? '<span class="b ok">✓ Sócio</span>' : ''}${a.sl ? `<span class="b ${a.sl.ok >= 4 ? 'ok' : ''}" title="Selo de consistência">◆ ${a.sl.ok}/${a.sl.n}</span>` : ''}${a.f ? '<span class="b fin">🏦 à parte</span>' : ''}</div>
+    <div class="l1"><div class="tk">${a.t}${a.socio ? '<span class="b ok">✓ Sócio</span>' : ''}${a.holder ? '<span class="b ok">🧭 Holder</span>' : ''}${a.ct ? `<span class="b" title="${esc(CTRL[a.ct])}">${CTRL[a.ct].split(' ')[0]}</span>` : ''}${a.sl ? `<span class="b ${a.sl.ok >= 4 ? 'ok' : ''}" title="Selo de consistência">◆ ${a.sl.ok}/${a.sl.n}</span>` : ''}${a.f ? '<span class="b fin">🏦 à parte</span>' : ''}${FAV[a.t] && a.q.length ? '<span class="b q">🧊 quarentena</span>' : ''}</div>
       <div class="px">${fmt(a.c, 'preco')}</div>
       <button class="star ${fav ? 'on' : ''}" data-star="${a.t}" aria-label="${fav ? 'Remover das favoritas' : 'Adicionar às favoritas'}">${fav ? '★' : '☆'}</button></div>
-    <div class="l2">${esc(a.n)} · ${esc(a.s || '—')}</div>
+    <div class="l2">${a.ps && a.ps <= 3 ? `🏆 ${a.ps}º do setor · ` : ''}${a.tr ? `🎚️ T${a.tr}${a.tg ? '⚠️' : ''} · ` : ''}${esc(a.n)} · ${esc(a.s || '—')}</div>
     <div class="mets">${metrica('ROE', fmt(m.roe, 'pct'))}${metrica('P/L', fmt(m.pl, 'x'))}${metrica('Yield', fmt(m.dy, 'pct'))}${metrica('Dív/EBITDA', a.f ? 'à parte' : fmt(m.div_liq_ebitda, 'x'))}</div></div>`;
 }
 function desenharLista() {
@@ -362,6 +377,7 @@ function desenharLista() {
   const falta = res.length - vis.length;
   $('#mais').innerHTML = falta > 0 ? `<button class="mais" id="maisbtn">Mostrar mais (${falta} restantes)</button>` : '';
   $('#dicasocio').hidden = !ST.socio;
+  $('#dicaholder').hidden = !ST.holder;
 }
 function telaScreener() {
   const setores = Object.keys(D.med).sort((a, b) => a.localeCompare(b));
@@ -371,15 +387,20 @@ function telaScreener() {
       <input class="inp" id="busca" type="search" placeholder="Buscar ticker ou empresa" value="${esc(ST.q)}" autocomplete="off" enterkeyhint="search">
       <div class="chips">
         <button class="chip" id="chipSocio" aria-pressed="${ST.socio}">🤝 Filtro Sócio</button>
+        <button class="chip" id="chipHolder" aria-pressed="${ST.holder}">🧭 Filtro Holder</button>
         <button class="chip" id="chipCons" aria-pressed="${ST.cons}">◆ Consistentes (≥4/5)</button>
+        <button class="chip" id="chipEst" aria-pressed="${ST.semEst}">🚫 Sem estatais</button>
         <button class="chip" id="chipOn" aria-pressed="${ST.on}">Só ON (final 3)</button>
       </div>
       <div class="row2">
         <select class="inp" id="setor" aria-label="Setor"><option value="">Todos os setores</option>${setores.map(s => `<option ${s === ST.setor ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
+        <select class="inp" id="top" aria-label="Top do setor">${[[0, 'Todas as posições no setor'], [1, 'Só a melhor de cada setor'], [2, 'Top 2 de cada setor'], [3, 'Top 3 de cada setor']].map(([v, r]) => `<option value="${v}" ${v === ST.top ? 'selected' : ''}>🏆 ${r}</option>`).join('')}</select>
+        <select class="inp" id="tier" aria-label="Tier Holder">${[[0, 'Qualquer Tier Holder'], [1, 'Tier Holder 1'], [2, 'Tier Holder até 2'], [3, 'Tier Holder até 3']].map(([v, r]) => `<option value="${v}" ${v === ST.tier ? 'selected' : ''}>🎚️ ${r}</option>`).join('')}</select>
         <select class="inp" id="ordem" aria-label="Ordenar por">${Object.entries(ORDENS).map(([k, v]) => `<option value="${k}" ${k === ST.ordem ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>
       </div>
     </div>
-    <p class="hint" id="dicasocio" hidden>ON final 3 · liquidez ≥ R$ 1 mi/dia · ROE &gt; 15% (10% em utilities) · margem líquida &gt; 0 · Dív.Líq/EBITDA &lt; 3. Bancos e seguradoras: “analisar à parte”.</p>
+    <p class="hint" id="dicasocio" hidden>🤝 ON final 3 · liquidez ≥ R$ 1 mi/dia · lucro em todos os 5 últimos anos · ROIC típico de 5 anos ≥ 12% e hoje ≥ 10% (8% e 6% em energia, saneamento e gás) · Dív.Líq/EBITDA &lt; 3 hoje e em 4 dos 5 últimos anos (&lt; 4 com receita protegida — utilities, rodovias, ferrovias —, &lt; 5 com proteção alta). Bancos e seguradoras: ROE típico ≥ 15% e hoje ≥ 12%, sem critério de dívida.</p>
+    <p class="hint" id="dicaholder" hidden>🧭 ON final 3 · não estatal · juros (resultado financeiro) ≤ 25% do EBITDA somando os últimos 5 anos · sem bancos e seguradoras. Veja alertas e selo Holder na aba Holder.</p>
     <div id="contagem"></div><div id="lista"></div><div id="mais"></div>`;
   desenharLista();
 }
@@ -411,16 +432,27 @@ function painelSelo(a) {
 }
 function dResumo(a) {
   let h = '<h3 class="sec">O que a empresa faz</h3>';
-  if (a.ia) {
-    h += `<div class="box" style="padding:12px 14px"><p style="margin:0">${esc(a.ia.o_que_faz)}</p>
-      ${a.ia.diferenciais.length ? '<p style="margin:10px 0 0"><b>Diferenciais competitivos</b></p><ul class="dif">' + a.ia.diferenciais.map(d => `<li>${esc(d)}</li>`).join('') + '</ul>' : ''}</div>
-      <p class="src">🧠 Gerado por IA em ${esc(a.ia.em)} a partir do conhecimento geral do modelo — pode estar desatualizado ou impreciso. Confirme no Formulário de Referência da empresa.</p>`;
+  const ia = a.ia;
+  if (ia) {
+    const p = (rot, txt) => (txt ? `<p class="kv"><b>${rot}</b>${esc(txt)}</p>` : '');
+    const segs = ia.segmentos || [];
+    h += `<div class="box ia" id="iabox" style="padding:12px 14px"><p class="p1">${esc(ia.o_que_faz)}</p><div class="resto">
+      ${p('Em resumo', ia.sintese)}
+      ${segs.length ? p('Negócios', segs.map(x => x.nome + (x.peso ? ' (' + x.peso + ')' : '')).join(' · ')) : ''}
+      ${p('Onde atua', ia.onde_atua)}${p('Como atua', ia.como_atua)}${p('Posição no mercado', ia.posicao_mercado)}
+      ${p('Concorrentes', ia.concorrentes)}${p('Vantagem e ameaças', ia.fosso)}
+      ${ia.controle && ia.controle !== 'incerto' ? p('Controle', CTRL[ia.controle] + (ia.controle_detalhe ? ' — ' + ia.controle_detalhe : '')) : ''}
+      ${ia.protecao && ia.protecao !== 'incerto' ? p('Proteção da receita', ia.protecao[0].toUpperCase() + ia.protecao.slice(1) + (ia.protecao_motivo ? ' — ' + ia.protecao_motivo : '')) : ''}
+      ${p('Comparação com o setor', ia.vs_setor)}
+      </div><button class="lertudo" id="lertudo" aria-expanded="false">Ler tudo ▾</button></div>`;
+    h += `<p class="src">🧠 Gerado por IA em ${esc(ia.em)} a partir do conhecimento geral do modelo — pode estar desatualizado ou impreciso. Confirme no Formulário de Referência da empresa.</p>`;
   } else {
-    h += '<div class="alert warn">Esta ação ainda não tem resumo de negócio. Gere no app do computador (aba Resumo → “Gerar resumo com IA”) e exporte a prévia de novo.</div>';
+    h += '<div class="alert warn">Esta ação ainda não tem resumo de negócio. Peça ao Claude Code para gerar e publique de novo.</div>';
   }
   h += '<h3 class="sec">Checklist de sócio</h3><div class="checks">' +
     D.criterios.map((c, i) => `<span class="b ${a.cs[i] ? 'ok' : 'no'}">${a.cs[i] ? '✓' : '✗'} ${esc(c)}</span>`).join('') + '</div>';
-  if (a.f) h += '<p class="src">Dív.Líq/EBITDA não se aplica a bancos e seguradoras — critério dispensado.</p>';
+  h += a.f ? '<p class="src">Bancos e seguradoras: retorno medido pelo ROE; dívida não se aplica.</p>'
+    : `<p class="src">Lucro, ROIC e dívida olham os 5 últimos balanços anuais. Limite de dívida desta empresa: ${fmt(a.lim, 'x')}x${a.pr ? ' (proteção da receita: ' + esc(a.pr) + ')' : ''}.</p>`;
   if (a.socio) h += '<div class="alert ok">Passa no Filtro Sócio (parâmetros padrão).</div>';
   h += painelSelo(a);
   const lista = (itens, ia, icone) => {
@@ -492,7 +524,9 @@ function dHist(a) {
 }
 function dSetor(a) {
   if (!a.s) return '<div class="alert warn">Setor indisponível.</div>';
-  let h = `<p class="src" style="margin-top:12px">Setor <b>${esc(a.s)}</b>. A barra mostra quantas empresas do setor esta ação supera (considerando o que é “melhor” em cada indicador).</p><div class="box">`;
+  let h = a.ps ? `<div class="kpis" style="grid-template-columns:1fr 1fr;margin-top:12px"><div class="stat"><span class="ml">Posição de qualidade</span><span class="mv">🏆 ${a.ps}º de ${a.ns}</span></div><div class="stat"><span class="ml">Nota no setor</span><span class="mv">${a.nq} de 100</span></div></div>${a.pp != null ? `<p class="src">Participação no setor: ${String(a.pp).replace('.', ',')}% do lucro das empresas ranqueadas.</p>` : ''}
+    <p class="src" style="margin-top:0">Nota: ROIC típico de 5 anos 30% (bancos: ROE), crescimento 20%, dívida 15%, consistência 15%, margem 5% e tamanho 15%, sempre comparados às empresas do setor.</p>` : '';
+  h += `<p class="src" style="margin-top:12px">Setor <b>${esc(a.s)}</b>. A barra mostra quantas empresas do setor esta ação supera (considerando o que é “melhor” em cada indicador).</p><div class="box">`;
   for (const ind of IND) {
     if (ind.k === 'liq_2m') continue;
     const k = ind.k, p = a.pc[k], med = mediana(a, k);
@@ -503,7 +537,52 @@ function dSetor(a) {
   }
   return h + '</div>';
 }
-const ABAS = [['resumo', 'Resumo', dResumo], ['num', 'Números', dNumeros], ['hist', 'Histórico', dHist], ['setor', 'Setor', dSetor]];
+function dHolder(a) {
+  let h = '<h3 class="sec">🧭 Filtro Holder</h3><div class="checks">' +
+    D.criterios_holder.map((c, i) => `<span class="b ${a.hc[i] ? 'ok' : 'no'}">${a.hc[i] ? '✓' : '✗'} ${esc(c)}</span>`).join('') + '</div>';
+  if (!a.ct) h += '<p class="src">Tipo de controle ainda não identificado: conta como não estatal até o resumo de IA informar.</p>';
+  if (a.holder) h += '<div class="alert ok">Passa no Filtro Holder.</div>';
+  else if (a.f) h += '<div class="alert warn">Bancos e seguradoras ficam fora do Filtro Holder: analisar à parte (ROE, P/VP, constância do lucro).</div>';
+  if (FAV[a.t] && a.q.length) h += `<div class="alert warn">🧊 <b>Quarentena</b>: ${esc(a.q.join('; '))}. Regra do Holder: parar de comprar e reavaliar.</div>`;
+  a.al.forEach(x => { h += `<div class="alert warn">⚠️ ${esc(x)}</div>`; });
+  if (a.tr) {
+    const c = D.tier_cortes;
+    h += `<h3 class="sec">🎚️ Tier Holder (estimado): ${a.tr}</h3><div class="box">` +
+      a.tp4.map(([n, v, d]) => `<div class="ir"><div class="top"><span class="rl">${esc(n)}</span><span class="rv">+${v}</span></div><div class="rd neu">${esc(d)}</div></div>`).join('') +
+      `</div><p class="src">Risco ${a.rk} de 100 · Tier 1 até ${c[0]}, 2 até ${c[1]}, 3 até ${c[2]}, 4 acima. Fórmula calibrada na tier list de elétricas do Holder (risco de carregar por muitos anos). Não muda a posição no setor.</p>`;
+    if (a.tg) h += '<div class="alert warn">⚠️ PN sem tag along conhecido: em reorganizações societárias o preferencialista pode sair prejudicado. Confira no estatuto.</div>';
+  }
+  const s = a.hl;
+  if (!s) return h + '<div class="alert warn">Sem balanços anuais desta empresa na CVM.</div>';
+  if (s.n) {
+    h += `<h3 class="sec">Selo Holder: ${s.ok} de ${s.n}</h3><div class="box">`;
+    s.t.forEach(([nome, ok, det], i) => {
+      h += `<div class="ir" data-ajuda><div class="top"><span class="rl">${ok === null ? '➖' : ok ? '✅' : '❌'} ${esc(nome)}</span></div>
+        <div class="rd neu">${esc(det)}</div><div class="ra">${esc(D.criterios_holder_hist[i].d)}</div></div>`;
+    });
+    h += '</div>';
+  }
+  h += `<div class="kpis"><div class="stat"><span class="ml">Tipo</span><span class="mv" style="white-space:normal;font-size:14px">${esc(tipoCurto(a.te) || 'n/d')}</span></div>
+    <div class="stat"><span class="ml">Payout 5a</span><span class="mv">${fmt(s.po, 'pct')}</span></div>
+    <div class="stat"><span class="ml">CAPEX/FCO</span><span class="mv">${fmt(s.cf, 'pct')}</span></div></div>`;
+  if (s.cx) h += `<p class="src" style="margin-top:0">Investimento: ${esc(s.cx)}.</p>`;
+  if (a.f) return h;
+  h += `<div class="kpis"><div class="stat"><span class="ml">Juros/EBITDA 5a</span><span class="mv">${fmt(s.rf, 'pct')}</span></div>
+    <div class="stat"><span class="ml">Receita 5a</span><span class="mv">${fmt(s.cr, 'pct')}</span></div>
+    <div class="stat"><span class="ml">EBITDA 5a</span><span class="mv">${fmt(s.ce, 'pct')}</span></div></div>
+    <p class="src" style="margin-top:0">Crescimento ao ano. Caixa operacional de 5 anos = ${fmt(s.fe, 'pct')} do EBITDA.</p>`;
+  const hh = a.h, bi = v => 'R$ ' + NF[2].format(v) + ' bi';
+  if (hh) {
+    h += `<h3 class="sec">Peso dos juros (% do EBITDA)</h3><div class="box">${barras(hh.a, hh.rf, v => fmt(v, 'pct'), true)}</div>
+      <p class="src">~10% é o ideal; acima de 25% elimina. Negativo = a empresa ganha mais com aplicações do que paga de juros.</p>`;
+    h += `<h3 class="sec">CAPEX / caixa operacional</h3><div class="box">${barras(hh.a, hh.cf, v => fmt(v, 'pct'))}</div>
+      <p class="src">≥ ⅓ = investe em crescimento; 5–10% = madura, só repõe a depreciação; &gt; 100% = investe com dívida.</p>`;
+    h += `<h3 class="sec">Margem EBIT (informativo)</h3><div class="box">${barras(hh.a, hh.me, v => fmt(v, 'pct'))}</div>`;
+    h += `<h3 class="sec">ROIC aproximado (evolução)</h3><div class="box">${barras(hh.a, hh.ri, v => fmt(v, 'pct'))}</div>`;
+  }
+  return h + '<p class="src">Método inspirado no Canal do Holder: 80% da análise está na DRE; valuation é ignorado. ROE aparece nas outras abas, mas o Holder o considera inútil para escolher empresa.</p>';
+}
+const ABAS = [['resumo', 'Resumo', dResumo], ['holder', 'Holder', dHolder], ['num', 'Números', dNumeros], ['hist', 'Histórico', dHist], ['setor', 'Setor', dSetor]];
 function abrirDetalhe(t, aba) {
   const a = POR[t], d = $('#detalhe');
   const abaOk = ABAS.some(x => x[0] === aba) ? aba : 'resumo';
@@ -514,7 +593,8 @@ function abrirDetalhe(t, aba) {
       <div class="dt"><b>${a.t}</b><span>${esc(a.n)}</span></div>
       <button class="star ${FAV[t] ? 'on' : ''}" data-star="${t}" aria-label="Favoritar">${FAV[t] ? '★' : '☆'}</button></header>
       <div class="dwrap"><div class="dhead"><div class="dprice">${fmt(a.c, 'preco')}</div>
-        <div class="dsub">${esc(a.tp)} · ${esc(a.s || 'setor n/d')}${a.ss ? ' › ' + esc(a.ss) : ''}<br>último balanço: ${esc(a.ub || 'n/d')}</div>
+        <div class="dsub">${esc(a.tp)} · ${esc(a.s || 'setor n/d')}${a.ss ? ' › ' + esc(a.ss) : ''}${a.ps ? `<br>🏆 ${a.ps}º de ${a.ns} no setor (nota de qualidade ${a.nq})` : ''}${a.tr ? `<br>🎚️ Tier Holder ${a.tr} (risco ${a.rk})${a.tg ? ' · ⚠️ PN sem tag along conhecido' : ''}` : ''}<br>último balanço: ${esc(a.ub || 'n/d')}</div>
+        <div class="checks" style="margin-bottom:6px">${a.ct ? `<span class="b">${esc(CTRL[a.ct])}</span>` : '<span class="b">❔ controle não identificado</span>'}${a.te ? `<span class="b">${esc(tipoCurto(a.te))}</span>` : ''}</div>
         ${a.f ? '<div class="alert warn">🏦 <b>Banco/seguradora — analisar à parte.</b> Dív./EBITDA e indicadores de dívida não se aplicam.</div>' : ''}
         <div class="stats">
           <div class="stat"><span class="ml">Valor de mercado</span><span class="mv">${brl(a.vm)}</span></div>
@@ -604,8 +684,9 @@ function telaFavoritas() {
     h += `<h3 class="sec">🏭 ${esc(s)} (${grupos[s].length})</h3>`;
     for (const t of grupos[s].sort()) {
       const a = POR[t];
-      h += `<div class="card" style="cursor:default"><div class="l1"><div class="tk">${t}${a.socio ? '<span class="b ok">✓ Sócio</span>' : ''}${a.f ? '<span class="b fin">🏦 à parte</span>' : ''}</div><div class="px">${fmt(a.c, 'preco')}</div></div>
+      h += `<div class="card" style="cursor:default"><div class="l1"><div class="tk">${t}${a.socio ? '<span class="b ok">✓ Sócio</span>' : ''}${a.holder ? '<span class="b ok">🧭 Holder</span>' : ''}${a.ct ? `<span class="b">${CTRL[a.ct].split(' ')[0]}</span>` : ''}${a.f ? '<span class="b fin">🏦 à parte</span>' : ''}${a.q.length ? '<span class="b q">🧊 quarentena</span>' : ''}</div><div class="px">${fmt(a.c, 'preco')}</div></div>
         <div class="l2">${esc(a.n)}</div>
+        ${a.q.length ? `<div class="alert warn" style="margin-top:0">🧊 Quarentena: ${esc(a.q.join('; '))}. Pare de comprar e reavalie.</div>` : ''}
         <div class="mets">${metrica('ROE', fmt(a.i.roe, 'pct'))}${metrica('P/L', fmt(a.i.pl, 'x'))}${metrica('Yield', fmt(a.i.dy, 'pct'))}${metrica('Dív/EBITDA', a.f ? 'à parte' : fmt(a.i.div_liq_ebitda, 'x'))}</div>
         <textarea class="nota" data-nota="${t}" placeholder="Notas pessoais: por que quero ser sócio? O que vigiar?" aria-label="Notas de ${t}">${esc(FAV[t].nota || '')}</textarea>
         <div class="acts"><button class="btn pri" data-abrir="${t}">Analisar</button><button class="btn" data-rmfav="${t}">Remover</button><span class="salvo" data-salvo="${t}"></span></div></div>`;
@@ -618,10 +699,16 @@ function telaFavoritas() {
 function telaSobre() {
   $('#tela').innerHTML = `<div class="topo"><h1>Sobre esta prévia</h1></div>
     <div class="box" style="padding:14px"><p style="margin-top:0"><b>É um retrato.</b> Os dados foram gerados em <b>${esc(dataBR(D.gerado_em))}</b> a partir do app do computador. Para atualizar, rode <code>python gerar_mobile.py</code> lá e abra o arquivo novo.</p>
-    <p><b>Funciona sem internet</b>, mas não busca cotações nem gera resumos de IA — só mostra os que já estavam salvos.</p>
+    <p><b>Funciona sem internet</b>, mas não busca cotações nem gera resumos — só mostra os que já estavam salvos. Os resumos de negócio são escritos pelo Claude Code a cada trimestre e publicados junto com os dados.</p>
     <p><b>Favoritas, notas e comparador</b> ficam guardados só neste navegador (não sincronizam com o app do computador).</p>
-    <p><b>Filtro Sócio</b> (fixo nesta prévia): ações ON final 3, liquidez ≥ R$ 1 mi/dia, ROE &gt; 15% (10% em energia, saneamento e gás), margem líquida &gt; 0 e Dív.Líq/EBITDA &lt; 3. Bancos e seguradoras: sem Dív./EBITDA, “analisar à parte”.</p>
+    <p><b>Filtro Sócio</b> (fixo nesta prévia; olha 5 anos de balanço, não só o último): ON final 3 · liquidez ≥ R$ 1 mi/dia · lucro em todos os 5 últimos anos · ROIC típico de 5 anos ≥ 12% e hoje ≥ 10% (8% e 6% em energia, saneamento e gás) · Dív.Líq/EBITDA &lt; 3 hoje e em 4 dos 5 últimos anos (&lt; 4 com receita protegida — utilities, rodovias, ferrovias —, &lt; 5 com proteção alta). Bancos e seguradoras: ROE típico ≥ 15% e hoje ≥ 12%, sem critério de dívida.</p>
     <p><b>Selo de consistência (◆ 0–5):</b> quantos de 5 testes de história a empresa passa em até 10 anos de balanços — lucro quase sempre positivo, lucro crescente, ROE ≥ 15% em 4 dos últimos 5 anos, Dív.Líq/EBITDA &lt; 3 em 4 dos últimos 5 e caixa operacional positivo em 4 dos últimos 5 (os dois últimos não se aplicam a bancos).</p>
+    <p><b>Filtro Holder</b> (inspirado no Canal do Holder): ações ON, não estatais, com resultado financeiro de no máximo 25% do EBITDA somando os últimos 5 anos; bancos e seguradoras ficam de fora. <b>Alertas</b> (não eliminam): Dív.Líq/EBITDA &gt; 4, menos de 8 anos de histórico, caixa operacional bem abaixo do EBITDA e valor de mercado &lt; R$ 1 bi.</p>
+    <p><b>Selo Holder (0–5):</b> receita e EBITDA crescendo acima da inflação em 5 anos, juros ≤ 25% do EBITDA, Dív.Líq/EBITDA ≤ 4 e caixa operacional positivo (estes três em 4 dos últimos 5 anos). <b>Tipo de empresa</b> pelo payout mediano: &gt; 75% dividendos; 50–75% crescimento moderado; 25–50% rápido; &lt; 25% acelerado.</p>
+    <p><b>🧊 Quarentena</b> (só nas favoritas): prejuízo, juros acima de 25% do EBITDA nos últimos 5 anos ou selo Holder em queda. Regra do Holder: parar de comprar e reavaliar.</p>
+    <p><b>🏆 Top do setor:</b> posição por uma nota de qualidade (0–100) comparada às empresas do mesmo setor: ROIC típico de 5 anos 30% (bancos: ROE), participação no setor (fatia do lucro) 30%, crescimento de receita e lucro 15% (limitado a 15% ao ano), dívida frente ao limite da empresa 15%, selo de consistência 15% e margem EBIT 5%. Quem tem menos de 1% do setor fica fora do ranking (crescer rápido sobre base pequena é outro momento), e a Itaúsa não repete o Itaú. Ações ON e PN da mesma empresa dividem a posição; sem liquidez mínima não entram.</p>
+    <p><b>🎚️ Tier Holder (estimado):</b> a tier list do Holder é por risco de carregar a ação por muitos anos, não por qualidade. Aqui ela virou fórmula: risco = 40% previsibilidade (quanto o lucro oscila em torno da tendência em 10 anos) + 35% complexidade (lucro que se descola do EBITDA; bancos: ROE que oscila; peso dos minoritários) + 25% governança (ON Novo Mercado melhor, PN sem tag along pior) + 15 pontos se estatal (sem excluir). Tier 1 até 20, 2 até 35, 3 até 55, 4 acima. Calibrada na lista de elétricas dele; a confiança da gestão (ex.: Equatorial) não entra.</p>
+    <p><b>Selos de controle:</b> 🏛️ estatal · 👤 empresa com dono · 🏢 corporation (sem controlador). Vêm do resumo de IA ou de uma lista de estatais conhecidas.</p>
     <p><b>Fontes:</b> fundamentus.com.br e dados abertos da CVM.</p>
     <p style="margin-bottom:0">Ferramenta de estudo — <b>não é recomendação de investimento</b>. Os dados podem ter erros ou atrasos.</p></div>`;
 }
@@ -637,9 +724,16 @@ document.addEventListener('click', e => {
   const aba = t.closest('button[data-aba]');
   if (aba) { const d = $('#detalhe'); history.replaceState(null, '', `#/acao/${d.dataset.t}/${aba.dataset.aba}`); abrirDetalhe(d.dataset.t, aba.dataset.aba); return; }
   if (t.closest('#aoComparar')) { addCmp($('#detalhe').dataset.t); return; }
+  if (t.closest('#lertudo')) {
+    const box = $('#iabox'), aberto = box.classList.toggle('aberto');
+    const b = $('#lertudo'); b.textContent = aberto ? 'Mostrar menos ▴' : 'Ler tudo ▾'; b.setAttribute('aria-expanded', aberto);
+    return;
+  }
   const ir = t.closest('[data-ajuda]');
   if (ir) { ir.classList.toggle('open'); return; }
   if (t.closest('#chipSocio')) { ST.socio = !ST.socio; ST.limite = 60; $('#chipSocio').setAttribute('aria-pressed', ST.socio); desenharLista(); return; }
+  if (t.closest('#chipHolder')) { ST.holder = !ST.holder; ST.limite = 60; $('#chipHolder').setAttribute('aria-pressed', ST.holder); desenharLista(); return; }
+  if (t.closest('#chipEst')) { ST.semEst = !ST.semEst; ST.limite = 60; $('#chipEst').setAttribute('aria-pressed', ST.semEst); desenharLista(); return; }
   if (t.closest('#chipCons')) { ST.cons = !ST.cons; ST.limite = 60; $('#chipCons').setAttribute('aria-pressed', ST.cons); desenharLista(); return; }
   if (t.closest('#chipOn')) { ST.on = !ST.on; ST.limite = 60; $('#chipOn').setAttribute('aria-pressed', ST.on); desenharLista(); return; }
   if (t.closest('#maisbtn')) { ST.limite += 60; desenharLista(); return; }
@@ -671,6 +765,8 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'setor') { ST.setor = e.target.value; ST.limite = 60; desenharLista(); }
+  else if (e.target.id === 'top') { ST.top = +e.target.value; ST.limite = 60; desenharLista(); }
+  else if (e.target.id === 'tier') { ST.tier = +e.target.value; ST.limite = 60; desenharLista(); }
   else if (e.target.id === 'ordem') { ST.ordem = e.target.value; ST.limite = 60; desenharLista(); }
 });
 

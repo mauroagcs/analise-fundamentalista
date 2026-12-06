@@ -4,17 +4,24 @@ from __future__ import annotations
 import streamlit as st
 
 import db
+import holder
 import regras
 import ui
 from regras import fmt
 
 
-def _cartao(r, nota: str, passa: bool) -> None:
+def _cartao(r, nota: str, passa: bool, passa_h: bool) -> None:
     t = r["ticker"]
     c = st.columns([2.2, 1.3, 1, 1, 1, 1.3])
+    selo_h = f" · 🧭 selo {int(r['h_selo_ok'])}/{int(r['h_selo_n'])}" if r["h_selo_n"] == r["h_selo_n"] and r["h_selo_n"] else ""
     c[0].markdown(f"**{t}** · {r['empresa'] if isinstance(r['empresa'], str) else ''}  \n"
-                  f"{'✅ Filtro Sócio' if passa else '▫️ fora do Filtro Sócio'}"
-                  f"{' · 🏦 analisar à parte' if r['financeira'] else ''}")
+                  f"{'✅ Filtro Sócio' if passa else '▫️ fora do Filtro Sócio'} · "
+                  f"{'✅ Filtro Holder' if passa_h else '▫️ fora do Filtro Holder'}{selo_h}"
+                  f"{' · 🏦 analisar à parte' if r['financeira'] else ''}  \n"
+                  f"{holder.CONTROLES.get(r['controle'], '❔ controle não identificado')}")
+    if q := holder.quarentena(r):
+        st.error("🧊 **Quarentena**: " + "; ".join(q) + ". Regra do Holder: parar de comprar e reavaliar "
+                 "(ou vender aos poucos se a tese quebrou).")
     c[1].metric("Cotação", fmt(r["cotacao"], "preco"))
     c[2].metric("P/L", fmt(r["pl"], "x"))
     c[3].metric("ROE", fmt(r["roe"], "pct"))
@@ -59,15 +66,17 @@ def render() -> None:
     sub = df[df["ticker"].isin(notas)].copy()
     passa = regras.passa_filtro_socio(sub)
     sub["_passa"] = passa
+    sub["_passa_h"] = holder.passa(sub)
     sub["_setor"] = sub["setor"].fillna("Setor não identificado")
     sumidas = sorted(set(notas) - set(sub["ticker"]))
 
     st.caption(f"{len(sub)} favorita(s) em {sub['_setor'].nunique()} setor(es) · "
-               f"{int(passa.sum())} passam no Filtro Sócio.")
+               f"{int(passa.sum())} passam no Filtro Sócio · {int(sub['_passa_h'].sum())} no Filtro Holder · "
+               f"{sum(bool(holder.quarentena(r)) for _, r in sub.iterrows())} em quarentena.")
     for setor, grupo in sub.sort_values("ticker").groupby("_setor"):
         with st.expander(f"🏭 {setor} ({len(grupo)})", expanded=True):
             for _, r in grupo.iterrows():
-                _cartao(r, notas[r["ticker"]], bool(r["_passa"]))
+                _cartao(r, notas[r["ticker"]], bool(r["_passa"]), bool(r["_passa_h"]))
                 st.divider()
     if sumidas:  # ticker que saiu do Fundamentus (deslistada, sem liquidez…): mantém a nota acessível
         with st.expander(f"❓ Sem cotação atual ({len(sumidas)})"):

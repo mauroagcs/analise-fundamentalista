@@ -6,11 +6,11 @@ cd "$(dirname "$0")"
 PY=".venv/bin/python"; [ -x "$PY" ] || PY="python3"
 
 $PY atualizar.py
-$PY gerar_mobile.py --site docs
-if git diff --quiet -- docs && [ -z "$(git ls-files --others --exclude-standard docs)" ]; then
+$PY gerar_mobile.py --site docs   # avisa (sem bloquear) se há resumos de negócio pendentes ou vencidos
+if git diff --quiet -- docs resumos.json && [ -z "$(git ls-files --others --exclude-standard docs resumos.json)" ]; then
   echo "Nada mudou em docs/: nada a publicar."; exit 0
 fi
-git add docs
+git add docs resumos.json
 git commit -m "Atualiza dados da prévia mobile ($(date +%d/%m/%Y))"
 git push
 echo "Publicado. O GitHub Pages leva ~1 minuto para atualizar."

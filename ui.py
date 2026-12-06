@@ -11,6 +11,7 @@ import consistencia
 import cvm
 import db
 import fundamentus
+import holder
 import regras
 
 # Paleta categórica validada (slots 1-5, ordem fixa).
@@ -24,13 +25,19 @@ PAGINAS: dict = {}  # preenchido pelo app.py: nome -> st.Page
 # ------------------------------------------------------------------ dados
 @st.cache_data(show_spinner=False)
 def _carregar(_versao: str) -> pd.DataFrame:
-    return consistencia.anexar(regras.preparar(db.ler_tudo()))
+    return regras.anexar_qualidade(holder.anexar(consistencia.anexar(regras.preparar(db.ler_tudo()))))
+
+
+def _versao_perfis() -> str:
+    """Muda quando um resumo é criado ou refeito (o tipo de controle vem dele)."""
+    perfis = db.ler_perfis()
+    return f"{len(perfis)}:{max((p['_gerado_em'] or '' for p in perfis.values()), default='')}"
 
 
 def dados() -> pd.DataFrame:
     """Tabela completa (indicadores + setor + derivados + consistência). Vazia se nunca atualizou."""
     return _carregar(f"{db.meta_get('indicadores_em')}|{db.meta_get('detalhes_em')}|"
-                     f"{db.meta_get('historico_em')}|{len(db.mapa_tickers())}")
+                     f"{db.meta_get('historico_em')}|{len(db.mapa_tickers())}|{_versao_perfis()}")
 
 
 def atualizar_dados(forcar_detalhes: bool = False) -> None:

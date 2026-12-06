@@ -13,6 +13,7 @@ import consistencia
 import cvm
 import db
 import fundamentus
+import gerar_resumos
 
 DIAS_DETALHES = 15   # setor, dívida e EBIT mudam a cada trimestre
 DIAS_HISTORICO = 35  # balanços anuais da CVM: basta conferir de vez em quando
@@ -50,6 +51,8 @@ def main() -> None:
         db.salvar_historico(cvm.baixar_historico())
     n = consistencia.completar_codigos_cvm(tickers)
     print(f"Pronto: {len(tickers)} ações; {n} códigos CVM novos.")
+    if msg := gerar_resumos.aviso():  # só avisa: não bloqueia a atualização
+        print(msg)
 
 
 if __name__ == "__main__":

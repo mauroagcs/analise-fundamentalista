@@ -82,8 +82,19 @@ def avaliar(h: pd.DataFrame, financeira: bool) -> dict:
         else:
             testes.append((CRITERIOS[4][0], None, "sem dados"))
 
+    # Séries dos últimos anos usadas pelo Filtro Sócio (regras.criterios_socio)
+    dle = ult["div_liq_ebitda"].where(ult["divida_liquida"] > 0, 0.0)              # caixa líquido conta como 0
+    dle = dle.where(~((ult["divida_liquida"] > 0) & ~(ult["ebitda"] > 0)), np.inf)  # dívida sem EBITDA: reprova
+    dle = dle.where(ult["divida_liquida"].notna()).tolist()
+    dle = [np.nan] * (JANELA - len(dle)) + dle
+    lucro5 = lucro.tail(JANELA)
     aplicaveis = [t for t in testes if t[1] is not None]
     return {
+        "roic_med5": float(ult["roic"].median()) if ult["roic"].notna().any() else np.nan,
+        "roic_ult": float(ult["roic"].iloc[-1]) if n and pd.notna(ult["roic"].iloc[-1]) else np.nan,
+        "roe_med5": float(roe.median()) if len(roe) else np.nan,
+        "lucro_anos5": int((lucro5 > 0).sum()) if len(lucro5) >= JANELA else np.nan,
+        **{f"dle_a{i + 1}": v for i, v in enumerate(dle)},
         "testes": testes,
         "selo_ok": sum(1 for t in aplicaveis if t[1]),
         "selo_n": len(aplicaveis),
@@ -113,7 +124,8 @@ def completar_codigos_cvm(tickers: list[str], progresso=None) -> int:
     return len(faltam)
 
 
-CAMPOS = ["anos_hist", "anos_lucro", "cagr_lucro", "roe_min5", "selo_ok", "selo_n"]
+CAMPOS = ["anos_hist", "anos_lucro", "cagr_lucro", "roe_min5", "selo_ok", "selo_n", "roic_med5", "roic_ult",
+          "roe_med5", "lucro_anos5"] + [f"dle_a{i + 1}" for i in range(JANELA)]
 
 
 def anexar(df: pd.DataFrame) -> pd.DataFrame:

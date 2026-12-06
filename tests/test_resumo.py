@@ -77,7 +77,7 @@ def cliente_falso(texto=None, stop="end_turn", erro=None):
 
 LINHA = pd.Series({"ticker": "WEGE3", "empresa": "WEG SA ON N1", "tipo": "ON N1",
                    "setor": "Máquinas e Equipamentos", "subsetor": "Motores"})
-OK = json.dumps({"o_que_faz": "Fabrica motores.", "diferenciais": ["Escala", " "], "pontos_fortes": ["A"],
+OK = json.dumps({"o_que_faz": "Fabrica motores.", "pontos_fortes": ["Escala", " "],
                  "pontos_fracos": ["B"], "extra": "ignorado"})
 
 
@@ -86,7 +86,7 @@ class TestPerfilIA(unittest.TestCase):
         cli, cria = cliente_falso(OK)
         p = resumo.gerar_perfil_ia(LINHA, cli)
         self.assertEqual(p["o_que_faz"], "Fabrica motores.")
-        self.assertEqual(p["diferenciais"], ["Escala"])  # item vazio descartado
+        self.assertEqual(p["pontos_fortes"], ["Escala"])  # item vazio descartado
         self.assertNotIn("extra", p)
         kw = cria.chamadas[0]
         self.assertEqual(kw["model"], "claude-opus-5-5")

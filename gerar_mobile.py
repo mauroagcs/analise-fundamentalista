@@ -15,6 +15,8 @@ from pathlib import Path
 import consistencia
 import cvm
 import db
+import gerar_resumos
+import holder
 import regras
 import resumo
 
@@ -56,6 +58,10 @@ def empacotar_historico(h) -> dict:
         "fl": [num(v / 1e9) if v == v else None for v in h["fcl"]],           # caixa livre
         "dv": [num(v / 1e9) if v == v else None for v in h["dividendos"]],    # dividendos+JCP pagos
         "po": [num(v, 0) for v in h["payout"]],
+        "rf": [num(v, 1) for v in h["rf_ebitda"]],        # juros / EBITDA (%)
+        "cf": [num(v, 0) for v in h["capex_fco"]],        # CAPEX / caixa operacional (%)
+        "me": [num(v, 1) for v in h["mrg_ebit"]],
+        "ri": [num(v, 1) for v in h["roic"]],
     }
 
 
@@ -67,15 +73,22 @@ def montar_dados() -> dict:
         print("Histórico CVM não baixado: baixando agora…")
         db.salvar_historico(cvm.baixar_historico())
     consistencia.completar_codigos_cvm(df["ticker"].tolist())
+    n = gerar_resumos.sincronizar()
+    if n:
+        print(f"{n} resumos de resumos.json copiados para o banco.")
+    df = regras.anexar_qualidade(holder.anexar(consistencia.anexar(df)))
 
     chaves = list(regras.INDICADORES)
     criterios = regras.criterios_socio(df)
+    crit_h = holder.criterios(df)
+    limites = regras.limite_divida(df)
     acoes = []
     for i, r in df.iterrows():
         h = historico(r["ticker"])
         fortes, fracos = resumo.pontos_dados(df, r, h)
         selo = consistencia.avaliar(h, bool(r["financeira"])) if h is not None else None
         perfil = db.ler_perfil(r["ticker"])
+        hd = holder.avaliar(h, bool(r["financeira"])) if h is not None else None
         setor = r["setor"] if isinstance(r["setor"], str) else None
         acoes.append({
             "t": r["ticker"],
@@ -99,8 +112,26 @@ def montar_dados() -> dict:
             "h": empacotar_historico(h) if h is not None else None,
             "sl": {"ok": selo["selo_ok"], "n": selo["selo_n"], "al": selo["anos_lucro"], "t": [[n, o, d] for n, o, d in selo["testes"]]}
                   if selo else None,
-            "ia": {k: perfil[k] for k in ("o_que_faz", "diferenciais", "pontos_fortes", "pontos_fracos")}
-                  | {"em": perfil["_gerado_em"][:10]} if perfil else None,
+            "hc": [bool(x) for x in crit_h.loc[i]],
+            "lim": num(limites.loc[i], 1),
+            "ps": int(r["pos_setor"]) if r["pos_setor"] == r["pos_setor"] else None,       # posição de qualidade no setor
+            "ns": int(r["n_setor"]) if r["n_setor"] == r["n_setor"] else None,
+            "nq": int(r["nota_setor"]) if r["nota_setor"] == r["nota_setor"] else None,
+            "pp": round(float(r["part_setor"]), 1) if r["part_setor"] == r["part_setor"] else None,  # % do lucro do setor
+            "tr": int(r["h_tier"]) if r["h_tier"] == r["h_tier"] else None,                  # Tier Holder (estimado)
+            "rk": int(r["h_risco"]) if r["h_risco"] == r["h_risco"] else None,
+            "tg": bool(r["h_sem_tag"]) if r["h_tier"] == r["h_tier"] else False,             # PN sem tag along
+            "tp4": [[n, round(float(v)), d] for n, v, d in holder.partes_tier(r)],
+            "pr": r["protecao"] if isinstance(r["protecao"], str) else None,
+            "ct": r["controle"] if isinstance(r["controle"], str) else None,
+            "te": r["tipo_emp"] if isinstance(r["tipo_emp"], str) else None,
+            "al": holder.alertas(r),
+            "q": holder.quarentena(r),
+            "hl": {"ok": hd["selo_ok"], "n": hd["selo_n"], "t": [[n, o, d] for n, o, d in hd["testes"]],
+                   "rf": num(hd["rf_ebitda_5a"], 1), "cr": num(hd["cagr_rec5"], 1), "ce": num(hd["cagr_ebitda5"], 1),
+                   "fe": num(hd["fco_ebitda5"], 0), "po": num(hd["payout5"], 0), "cf": num(hd["capex_fco5"], 0),
+                   "cx": hd["capex_frase"]} if hd else None,
+            "ia": resumo.normalizar(perfil) | {"em": perfil["_gerado_em"][:10]} if perfil else None,
         })
 
     setores = sorted(df["setor"].dropna().unique())
@@ -110,6 +141,11 @@ def montar_dados() -> dict:
                 for k, i in regras.INDICADORES.items()],
         "criterios": list(criterios.columns),
         "criterios_hist": [{"n": n, "d": d} for n, d in consistencia.CRITERIOS],
+        "criterios_holder": list(crit_h.columns),
+        "criterios_holder_hist": [{"n": n, "d": d} for n, d in holder.CRITERIOS],
+        "tipos": holder.TIPOS,
+        "tier_cortes": list(holder.TIER_CORTES),
+        "controles": holder.CONTROLES,
         "med": {s: {k: num(regras.mediana_setor(df, s, k)) for k in chaves} for s in setores},
         "acoes": acoes,
     }
@@ -135,6 +171,8 @@ def main() -> None:
         saida = SAIDA
     saida.write_text(html, encoding="utf-8")
     print(f"{len(dados['acoes'])} ações -> {saida} ({saida.stat().st_size / 1024:.0f} KB)")
+    if msg := gerar_resumos.aviso():
+        print(msg)
 
 
 if __name__ == "__main__":

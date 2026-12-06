@@ -62,6 +62,8 @@ def _metricas(zf: zipfile.ZipFile, tipo: str, ano: int) -> pd.DataFrame:
         s["caixa"] = _soma(bpa, bpa["conta"].isin(["1.01.01", "1.01.02"]))
     # EBIT (só empresas não financeiras têm a linha "Resultado antes do resultado financeiro") e D&A (DVA 7.04.01)
     s["ebit"] = _soma(dre, (dre["conta"] == "3.05") & dre["desc"].str.startswith("Resultado Antes do Resultado Financeiro"))
+    # Resultado financeiro (3.06): receitas menos despesas financeiras; negativo = a empresa paga juros líquidos
+    s["resultado_fin"] = _soma(dre, (dre["conta"] == "3.06") & dre["desc"].str.startswith("Resultado Financeiro"))
     dva = _ler(zf, "DVA", tipo, ano)
     if not dva.empty:
         # Na DVA a depreciação é uma dedução do valor adicionado (vem negativa): usa-se o módulo.
@@ -115,6 +117,8 @@ def indicadores_anuais(h: pd.DataFrame) -> pd.DataFrame:
     for c in ("receita", "lucro", "lucro_ctrl", "patrimonio", "patrimonio_ctrl", "divida_bruta", "caixa"):
         # colunas com None chegam como object (sem isso 1/0 levanta erro); as ausentes viram NaN
         h[c] = pd.to_numeric(h[c], errors="coerce") if c in h else float("nan")
+    # Algumas DFPs trazem a linha "atribuído à controladora" zerada mesmo com lucro: aí vale o lucro total.
+    h["lucro_ctrl"] = h["lucro_ctrl"].where(~((h["lucro_ctrl"] == 0) & (h["lucro"].fillna(0) != 0)))
     h["mrg_liq"] = h["lucro_ctrl"].fillna(h["lucro"]) / h["receita"].where(h["receita"] != 0) * 100
     base_pl = h["patrimonio_ctrl"].where(h["patrimonio_ctrl"] > 0)
     h["roe"] = h["lucro_ctrl"].fillna(h["lucro"]) / base_pl * 100
@@ -123,7 +127,7 @@ def indicadores_anuais(h: pd.DataFrame) -> pd.DataFrame:
     h["div_liq_pl"] = h["divida_liquida"] / h["patrimonio"].where(h["patrimonio"] > 0)
 
     # Caixa e rentabilidade operacional (colunas podem faltar em bancos de dados antigos)
-    for c in ("ebit", "da", "fco", "capex", "dividendos"):
+    for c in ("ebit", "da", "fco", "capex", "dividendos", "resultado_fin"):
         h[c] = pd.to_numeric(h[c], errors="coerce") if c in h else float("nan")
     lucro = h["lucro_ctrl"].fillna(h["lucro"])
     h["ebitda"] = h["ebit"] + h["da"]
@@ -131,4 +135,9 @@ def indicadores_anuais(h: pd.DataFrame) -> pd.DataFrame:
     h["div_liq_ebitda"] = h["divida_liquida"] / h["ebitda"].where(h["ebitda"] > 0)
     h["fcl"] = h["fco"] - h["capex"].fillna(0)                       # fluxo de caixa livre
     h["payout"] = h["dividendos"] / lucro.where(lucro > 0) * 100
+    # "Peso dos juros" (Canal do Holder): despesa financeira líquida / EBITDA. Negativo = receita financeira líquida.
+    h["rf_ebitda"] = -h["resultado_fin"] / h["ebitda"].where(h["ebitda"] > 0) * 100
+    h["capex_fco"] = h["capex"] / h["fco"].where(h["fco"] > 0) * 100  # quanto do caixa operacional vira investimento
+    h["roic"] = h["ebit"] * 0.66 / (h["patrimonio"] + h["divida_liquida"]).where(
+        (h["patrimonio"] + h["divida_liquida"]) > 0) * 100           # aproximação: EBIT após IR de 34% / capital investido
     return h
