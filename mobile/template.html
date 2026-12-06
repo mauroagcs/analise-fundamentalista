@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#163a66">
+<meta name="theme-color" content="#163a66" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b3d6b" media="(prefers-color-scheme: dark)">
 <title>Sócio de Empresas</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -23,11 +24,11 @@
 }
 @media (prefers-color-scheme:dark){
   :root{
-    --bg:#121211; --card:#1c1c1a; --ink:#f0efec; --ink2:#a9a8a0; --line:#2e2e2b; --chip:#2a2a27;
+    --bg:#0b1626; --card:#13243a; --ink:#eef2f8; --ink2:#9fb0c6; --line:#213750; --chip:#1b3048;
     --accent:#3987e5; --good:#3ecf8e; --bad:#ff7b6b; --neg:#d95926;
-    --okbg:#12301f; --warnbg:#3a2f10; --warnink:#f1c76a; --track:#2a2a27;
+    --okbg:#0f3326; --warnbg:#3a2f10; --warnink:#f1c76a; --track:#1b3048;
     --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181;
-    --band:#10284a; --bandmut:#a9bedb;
+    --band:#1b3d6b; --bandmut:#b4c8e4;
   }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -203,7 +204,7 @@ textarea.nota{width:100%;min-height:84px;padding:10px 12px;border:1px solid var(
 /* aviso desfazer: fixo, não empurra nada */
 #toast{position:fixed;left:12px;right:12px;bottom:calc(var(--tab) + 10px + env(safe-area-inset-bottom));z-index:60;
   display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:4px 6px 4px 14px;border-radius:12px;
-  background:#222;color:#fff;max-width:520px;margin:0 auto;visibility:hidden;opacity:0;transition:opacity .15s}
+  background:#1d2a3b;color:#fff;max-width:520px;margin:0 auto;visibility:hidden;opacity:0;transition:opacity .15s}
 #toast.on{visibility:visible;opacity:1}
 #toast button{border:0;background:none;color:#8fc1ff;font-weight:700;min-height:44px;padding:0 12px}
 </style>
