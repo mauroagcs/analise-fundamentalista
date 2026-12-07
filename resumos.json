@@ -2049,6 +2049,52 @@
    "sintese": "É preciso acreditar que as marcas seguem relevantes e o caixa continua indo para os acionistas. A tese quebra com perda de incentivos ou queda de vendas."
   }
  },
+ "HYPE3": {
+  "data": "2026-12-07T15:59:14",
+  "modelo": "claude-opus-5-5",
+  "perfil": {
+   "o_que_faz": "Uma das maiores farmacêuticas de capital nacional (Hypera Pharma): fabrica e vende medicamentos de marca, isentos de prescrição, similares e genéricos. Ganha principalmente com marcas fortes vendidas nas farmácias, como Neosaldina, Benegrip, Engov, Buscopan, Epocler e a linha de genéricos Neo Química.",
+   "segmentos": [
+    {
+     "nome": "Consumer Health (isentos de prescrição)",
+     "peso": "principal"
+    },
+    {
+     "nome": "Medicamentos de prescrição e similares",
+     "peso": "principal"
+    },
+    {
+     "nome": "Genéricos (Neo Química)",
+     "peso": "relevante"
+    },
+    {
+     "nome": "Dermocosméticos (Mantecorp Skincare)",
+     "peso": "pequeno"
+    }
+   ],
+   "onde_atua": "Quase só no Brasil, com fábrica e centro de distribuição em Anápolis (GO).",
+   "como_atua": "Produz em larga escala e investe pesado em propaganda e em visitação médica; a margem alta vem das marcas e do portfólio comprado de multinacionais (Takeda em 2021, Buscopan da Boehringer em 2020).",
+   "posicao_mercado": "Entre as maiores farmacêuticas do Brasil em vendas no varejo e líder em vários isentos de prescrição; disputa o topo com EMS e Eurofarma. Mercado que cresce com o envelhecimento da população.",
+   "concorrentes": "EMS, Eurofarma, Aché, Sanofi.",
+   "fosso": "Marcas conhecidas, escala fabril e força de vendas junto a médicos e farmácias. Ameaças: genéricos baratos, controle de preços pela CMED e poder de negociação das grandes redes de farmácia.",
+   "controle": "dono",
+   "controle_detalhe": "João Alves de Queiroz Filho (fundador), acionista de referência",
+   "protecao": "média",
+   "protecao_motivo": "Marcas e demanda estável por remédios, mas preço regulado e concorrência de genéricos.",
+   "pontos_fortes": [
+    "Margem bruta de 61% e margem líquida de 20%",
+    "Lucro em todos os 10 anos e caixa próximo do EBITDA",
+    "Marcas líderes em isentos de prescrição"
+   ],
+   "pontos_fracos": [
+    "Juros comeram cerca de um terço do EBITDA desde 2022",
+    "EBITDA parado e ROIC em queda depois das aquisições",
+    "Ajuste de estoques nas farmácias derrubou o lucro em 2024–2025"
+   ],
+   "vs_setor": "Margem líquida de 20,1% e margem bruta de 61,2% muito acima da mediana do setor (2,2% e 30,7%), que mistura farmácias e distribuidoras; ROIC de 10,8%, igual à mediana, com P/L de 9,2 contra 10,1. A dívida de 1,95x EBITDA está acima da mediana (1,19x), e a receita cresceu só 3,4% ao ano em 5 anos.",
+   "sintese": "É preciso acreditar que as marcas voltam a crescer e que a dívida das aquisições será paga, devolvendo o ROIC aos níveis de antes. A tese quebra se a disputa com genéricos e redes de farmácia apertar as margens enquanto os juros seguem pesando."
+  }
+ },
  "IGTI11": {
   "data": "2026-12-06T03:56:29",
   "modelo": "claude-opus-5-5",
