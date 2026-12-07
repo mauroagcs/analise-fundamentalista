@@ -1,6 +1,6 @@
 /* Rede primeiro, cache como reserva: com sinal você pega sempre a versão mais nova
    (os dados são regerados periodicamente); sem sinal o app continua abrindo. */
-const CACHE = "analise-v3";
+const CACHE = "analise-v4";
 const ARQUIVOS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
