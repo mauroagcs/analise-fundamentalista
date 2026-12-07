@@ -194,6 +194,9 @@ table.cmp th:first-child,table.cmp td:first-child{position:sticky;left:0;text-al
   border-right:1px solid var(--line);font-weight:500;width:112px;min-width:112px;white-space:normal;line-height:1.2}
 table.cmp tr:last-child td{border-bottom:0}
 table.cmp td.best{background:var(--okbg);color:var(--good);font-weight:700}
+table.cmp td.alto{background:var(--warnbg);color:var(--warnink)}
+table.cmp tr.gr td{background:var(--chip);font-size:12px;font-weight:700;color:var(--ink2);padding:6px 12px;text-align:left}
+table.cmp td .sub{display:block;font-size:11px;font-weight:400;color:var(--ink2)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:6px}
 .opts{display:grid;gap:6px;margin:8px 0}
 .opt{min-height:46px;text-align:left;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);
@@ -697,13 +700,40 @@ function telaComparar() {
   if (CMP.length < 2) h += `<div class="empty"><b>⚖️</b>Escolha pelo menos 2 ações para comparar.</div>`;
   else {
     const L = CMP.map(t => POR[t]);
-    const linha = (rot, cels, melhor) => `<tr><td>${rot}</td>${cels.map((c, i) => `<td class="${i === melhor ? 'best' : ''}">${c}</td>`).join('')}</tr>`;
+    const linha = (rot, cels, melhor, cls) => `<tr><td>${rot}</td>${cels.map((c, i) => `<td class="${i === melhor ? 'best' : (cls ? cls[i] : '')}">${c}</td>`).join('')}</tr>`;
+    const grupo = (rot) => `<tr class="gr"><td>${rot}</td>${L.map(() => '<td></td>').join('')}</tr>`;
+    const melhorV = (vals, dir) => {
+      const v = vals.filter(ok);
+      if (v.length < 2) return -1;
+      return vals.indexOf(dir === 'alto' ? Math.max(...v) : Math.min(...v));
+    };
+    // Payout 12m = DY × P/L (dividendos dos últimos 12 meses / lucro dos últimos 12 meses).
+    const po12 = L.map(a => (ok(a.i.dy) && ok(a.i.pl) && a.i.pl > 0 ? a.i.dy * a.i.pl : null));
+    const po5 = L.map(a => (a.hl ? a.hl.po : null));
+    const fPo = v => (!ok(v) ? '—' : v > 200 ? '> 200%' : fmt(v, 'pct').replace(/,\d%$/, '%'));
+    const clsPo = vals => vals.map(v => (ok(v) && v > 100 ? 'alto' : ''));
+    const linhasPayout = `${linha('Payout 12m (%)<span class="sub">DY × P/L</span>', po12.map(fPo), -1, clsPo(po12))}${linha('Payout mediana 5a (%)<span class="sub">balanços CVM</span>', po5.map(fPo), -1, clsPo(po5))}`;
+    const linhaInd = ind => linha(esc(ind.r), L.map(a => (a.f && SEM_DIVIDA.has(ind.k) ? 'n/a' : fmt(a.i[ind.k], ind.t))), melhorDe(ind.k, L.map(a => (a.f && SEM_DIVIDA.has(ind.k) ? null : a.i[ind.k]))));
+    const selo = o => (o && o.n ? `${o.ok}/${o.n}` : '—');
+    const tier = L.map(a => a.tr || null), sc = L.map(a => (a.sl && a.sl.n ? a.sl.ok / a.sl.n : null)), sh = L.map(a => (a.hl && a.hl.n ? a.hl.ok / a.hl.n : null));
+    const ce = L.map(a => (a.hl ? a.hl.ce : null)), fe = L.map(a => (a.hl ? a.hl.fe : null)), rf = L.map(a => (a.f || !a.hl ? null : a.hl.rf));
+    const al = L.map(a => (a.sl ? a.sl.al : null));
+    const qualidade = `${grupo('Qualidade e histórico')}
+      ${linha('Tier Holder<span class="sub">1 = melhor</span>', tier.map(v => (v ? 'T' + v : '—')), melhorV(tier, 'baixo'))}
+      ${linha('Selo de consistência', L.map(a => selo(a.sl)), melhorV(sc, 'alto'))}
+      ${linha('Selo Holder', L.map(a => selo(a.hl)), melhorV(sh, 'alto'))}
+      ${linha('Anos com lucro<span class="sub">no histórico CVM</span>', al.map(v => (ok(v) ? String(v) : '—')), melhorV(al, 'alto'))}
+      ${linha('Cresc. EBITDA 5a (%)<span class="sub">ao ano</span>', L.map((a, i) => (a.f ? 'n/a' : fmt(ce[i], 'pct'))), melhorV(L.map((a, i) => (a.f ? null : ce[i])), 'alto'))}
+      ${linha('Caixa / EBITDA 5a (%)<span class="sub">lucro vira caixa?</span>', L.map((a, i) => (a.f ? 'n/a' : fmt(fe[i], 'pct'))), melhorV(L.map((a, i) => (a.f ? null : fe[i])), 'alto'))}
+      ${linha('Juros / EBITDA 5a (%)<span class="sub">peso da dívida</span>', L.map((a, i) => (a.f ? 'n/a' : fmt(rf[i], 'pct'))), melhorV(rf, 'baixo'))}
+      ${linha('Valor de mercado', L.map(a => brl(a.vm)), -1)}`;
     h += `<div class="tw"><table class="cmp"><thead><tr><th></th>${L.map((a, i) => `<th><span class="dot" style="background:${COR(i)}"></span>${a.t}</th>`).join('')}</tr></thead><tbody>
       ${linha('Cotação', L.map(a => fmt(a.c, 'preco')), -1)}
-      ${IND.map(ind => linha(esc(ind.r), L.map(a => (a.f && SEM_DIVIDA.has(ind.k) ? 'n/a' : fmt(a.i[ind.k], ind.t))), melhorDe(ind.k, L.map(a => (a.f && SEM_DIVIDA.has(ind.k) ? null : a.i[ind.k]))))).join('')}
-      </tbody></table></div><p class="src">Verde = melhor valor da linha. P/L etc. negativos (prejuízo) não entram na disputa. Role a tabela para o lado.</p>`;
+      ${IND.map(ind => linhaInd(ind) + (ind.k === 'dy' ? linhasPayout : '')).join('')}
+      ${qualidade}
+      </tbody></table></div><p class="src">Verde = melhor valor da linha. P/L etc. negativos (prejuízo) não entram na disputa. Payout não tem “melhor”: amarelo = acima de 100% (pagou mais do que lucrou; não se sustenta por muito tempo). Role a tabela para o lado.</p>`;
     h += '<h3 class="sec">Gráficos</h3>';
-    for (const k of ['roe', 'mrg_liq', 'dy', 'pl', 'div_liq_ebitda']) {
+    for (const k of ['roe', 'roic', 'mrg_liq', 'dy', 'pl', 'div_liq_ebitda']) {
       const ind = INDK[k];
       const vals = L.map(a => (a.f && SEM_DIVIDA.has(k)) || !ok(a.i[k]) || (ind.p && a.i[k] <= 0) ? null : a.i[k]);
       const mx = Math.max(...vals.map(v => (ok(v) ? Math.abs(v) : 0)), 1e-9);
