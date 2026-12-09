@@ -194,3 +194,37 @@ def salvar_perfil(ticker: str, perfil: dict, modelo: str, gerado_em: str | None 
     with closing(conectar()) as con, con:
         con.execute("INSERT OR REPLACE INTO perfil_ia VALUES (?,?,?,?)",
                     (ticker, json.dumps(perfil, ensure_ascii=False), modelo, gerado_em or agora()))
+
+
+# ------------------------------------------------------------------ novidades (proventos e comunicados)
+def salvar_proventos(registros: list[dict], tickers: list[str]) -> None:
+    """Substitui os proventos dos tickers baixados (o site traz o histórico completo de cada um)."""
+    df = pd.DataFrame(registros, columns=["ticker", "data_com", "valor", "tipo", "pagamento"])
+    with closing(conectar()) as con, con:
+        con.execute("CREATE TABLE IF NOT EXISTS proventos (ticker TEXT, data_com TEXT, valor REAL, tipo TEXT, pagamento TEXT)")
+        con.executemany("DELETE FROM proventos WHERE ticker=?", [(t,) for t in tickers])
+        df.drop_duplicates().to_sql("proventos", con, if_exists="append", index=False)
+    meta_set("proventos_em", agora())
+
+
+def ler_proventos(desde: str) -> pd.DataFrame:
+    with closing(conectar()) as con:
+        try:
+            return pd.read_sql("SELECT * FROM proventos WHERE data_com >= ? OR pagamento >= ? ORDER BY data_com",
+                               con, params=(desde, desde))
+        except pd.errors.DatabaseError:
+            return pd.DataFrame(columns=["ticker", "data_com", "valor", "tipo", "pagamento"])
+
+
+def salvar_comunicados(df: pd.DataFrame) -> None:
+    with closing(conectar()) as con, con:
+        df.to_sql("comunicados", con, if_exists="replace", index=False)
+    meta_set("comunicados_em", agora())
+
+
+def ler_comunicados() -> pd.DataFrame:
+    with closing(conectar()) as con:
+        try:
+            return pd.read_sql("SELECT * FROM comunicados ORDER BY data", con)
+        except pd.errors.DatabaseError:
+            return pd.DataFrame(columns=["cd_cvm", "data", "cat", "assunto", "link"])

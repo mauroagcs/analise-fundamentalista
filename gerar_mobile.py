@@ -9,7 +9,9 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import shutil
+from datetime import date, timedelta
 from pathlib import Path
 
 import consistencia
@@ -65,6 +67,32 @@ def empacotar_historico(h) -> dict:
     }
 
 
+DIAS_PROVENTOS = 400  # um ano de proventos (para somar o último ano) + os anunciados
+
+
+def montar_novidades(tickers: list[str]) -> dict[str, dict]:
+    """{ticker: {"pv": [[data_com, valor, tipo, pagamento]], "ev": [[data, cat, assunto, protocolo, seq, versao]]}}."""
+    out: dict[str, dict] = {t: {} for t in tickers}
+    desde = (date.today() - timedelta(days=DIAS_PROVENTOS)).isoformat()
+    for t, g in db.ler_proventos(desde).groupby("ticker"):
+        if t in out:
+            out[t]["pv"] = [[c, round(float(v), 6), tp, p] for c, v, tp, p in
+                            zip(g["data_com"], g["valor"], g["tipo"], g["pagamento"])][::-1]
+    com = db.ler_comunicados()
+    por_cd: dict[int, list[str]] = {}
+    for t, cd in db.mapa_tickers().items():
+        if t in out and cd:
+            por_cd.setdefault(int(cd), []).append(t)
+    for cd, g in com.groupby("cd_cvm"):
+        lst = []
+        for d, cat, a, link in zip(g["data"], g["cat"], g["assunto"], g["link"]):
+            m = re.search(r"numProtocolo=(\d+)&numSequencia=(\d+)&numVersao=(\d+)", link or "")
+            lst.append([d, cat, a] + ([int(x) for x in m.groups()] if m else []))
+        for t in por_cd.get(int(cd), []):
+            out[t]["ev"] = lst[::-1]
+    return out
+
+
 def montar_dados() -> dict:
     df = regras.preparar(db.ler_tudo())
     if df.empty:
@@ -78,6 +106,7 @@ def montar_dados() -> dict:
         print(f"{n} resumos de resumos.json copiados para o banco.")
     df = regras.anexar_qualidade(holder.anexar(consistencia.anexar(df)))
 
+    novidades = montar_novidades(df["ticker"].tolist())
     chaves = list(regras.INDICADORES)
     criterios = regras.criterios_socio(df)
     crit_h = holder.criterios(df)
@@ -132,11 +161,13 @@ def montar_dados() -> dict:
                    "fe": num(hd["fco_ebitda5"], 0), "po": num(hd["payout5"], 0), "cf": num(hd["capex_fco5"], 0),
                    "cx": hd["capex_frase"]} if hd else None,
             "ia": resumo.normalizar(perfil) | {"em": perfil["_gerado_em"][:10]} if perfil else None,
+            **novidades.get(r["ticker"], {}),
         })
 
     setores = sorted(df["setor"].dropna().unique())
     return {
         "gerado_em": db.meta_get("indicadores_em"),
+        "novidades_em": db.meta_get("comunicados_em"),
         "ind": [{"k": k, "r": i.rotulo, "g": i.grupo, "t": i.tipo, "m": i.melhor, "p": i.so_positivo, "a": i.ajuda}
                 for k, i in regras.INDICADORES.items()],
         "criterios": list(criterios.columns),

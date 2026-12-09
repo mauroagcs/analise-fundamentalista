@@ -50,6 +50,25 @@ h1,h2,h3{margin:0;line-height:1.2}
   text-decoration:none;color:var(--ink2);font-size:12px}
 .tabbar a svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabbar a[aria-current=page]{color:var(--accent);font-weight:600}
+.tabbar a{position:relative}
+.tabbar .bdg{position:absolute;top:5px;left:calc(50% + 5px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;
+  background:var(--bad);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}
+.nvl{padding:0}
+.nv{display:flex;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);font-size:14px;line-height:1.35}
+.nv:last-child{border-bottom:0}
+.nv .qd{flex:0 0 46px;font-size:12px;color:var(--ink2);padding-top:2px}
+.nv .tx{flex:1;min-width:0}
+.nv .tp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:3px}
+.nv .tkf{font-weight:700}
+.nv a{color:var(--accent);font-size:13px;white-space:nowrap}
+.nv .nw{font-size:10px;font-weight:700;color:#fff;background:var(--bad);border-radius:8px;padding:1px 6px}
+.nvmais{display:block;width:100%;min-height:44px;border:0;border-top:1px solid var(--line);background:none;color:var(--accent);font-size:14px;font-weight:600}
+table.pvt{width:100%;border-collapse:collapse;font-size:14px}
+table.pvt th,table.pvt td{padding:8px 4px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+table.pvt th:first-child,table.pvt td:first-child,table.pvt th:nth-child(2),table.pvt td:nth-child(2){text-align:left}
+table.pvt th{font-size:12px;color:var(--ink2);font-weight:600}
+table.pvt tr:last-child td{border-bottom:0}
+table.pvt tr.fut td{color:var(--good);font-weight:600}
 
 /* topo e controles */
 .banda{background:var(--band);color:var(--bandink);margin:0 -12px 10px;padding:calc(env(safe-area-inset-top) + 14px) 14px 14px}
@@ -236,7 +255,7 @@ textarea.nota{width:100%;min-height:84px;padding:10px 12px;border:1px solid var(
 <nav class="tabbar" aria-label="Seções">
   <a href="#/" data-tab="screener"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>Screener</a>
   <a href="#/comparar" data-tab="comparar"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Comparar</a>
-  <a href="#/favoritas" data-tab="favoritas"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg>Favoritas</a>
+  <a href="#/favoritas" data-tab="favoritas"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg>Favoritas<span class="bdg" id="bdgnov" hidden></span></a>
   <a href="#/sobre" data-tab="sobre"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>Sobre</a>
 </nav>
 
@@ -294,7 +313,7 @@ const store = (() => {
 // As chaves antigas (sem prefixo) são lidas uma vez, para não perder favoritas de quem já usava o arquivo.
 let FAV = store.get('afund_fav_v1', store.get('fav_v1', {}));
 let CMP = (store.get('afund_cmp_v1', store.get('cmp_v1', [])) || []).filter(t => POR[t]);
-const salvarFav = () => store.set('afund_fav_v1', FAV);
+const salvarFav = () => { store.set('afund_fav_v1', FAV); if (typeof atualizarBadge === 'function') atualizarBadge(); };
 const salvarCmp = () => store.set('afund_cmp_v1', CMP);
 
 /* ---------- aviso com desfazer (posição fixa: não desloca o conteúdo) ---------- */
@@ -329,7 +348,7 @@ function alternarFav(t) {
       if (telaDesenhada === 'favoritas') desenharTela();
     });
   } else {
-    FAV[t] = {nota: ''}; salvarFav(); marcarEstrelas(t);
+    FAV[t] = {nota: ''}; jaVistas(t); salvarFav(); marcarEstrelas(t);
     toast(t + ' adicionada às favoritas');
   }
 }
@@ -474,6 +493,101 @@ function dataBR(iso) {
   const [d, h] = iso.split('T');
   const [y, m, dd] = d.split('-');
   return `${dd}/${m}/${y} ${(h || '').slice(0, 5)}`.trim();
+}
+
+/* =================================================================== NOVIDADES (proventos e comunicados) */
+const CAT_NOV = {pv: ['Dividendo/JCP', 'ok'], ev: ['Bonificação/desdobramento', 'fin'], fr: ['Fato relevante', 'q'], av: ['Aviso aos acionistas', ''], cm: ['Comunicado', '']};
+const DIAS_NOV = 60;
+const isoDia = ms => new Date(ms - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const HOJE = isoDia(Date.now());
+const dCurta = iso => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : '—');
+const brlProv = v => 'R$ ' + v.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 4});
+const linkCVM = e => (e.length > 5 ? `https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=${e[3]}&numSequencia=${e[4]}&numVersao=${e[5]}` : '');
+function novidadesDe(t, desde) {
+  const a = POR[t], out = [];
+  (a.ev || []).forEach(e => { if (e[0] >= desde) out.push({t, d: e[0], cat: e[1], txt: e[2], url: linkCVM(e)}); });
+  (a.pv || []).forEach(p => {
+    if (p[0] >= desde) out.push({t, d: p[0], cat: 'pv', txt: `${esc(p[2])} de ${brlProv(p[1])} por ação · data com ${dCurta(p[0])}${p[3] ? ` · pagamento ${dCurta(p[3])}` : ''}`, html: true});
+  });
+  return out;
+}
+const chaveNov = n => `${n.t}|${n.d}|${n.cat}|${n.txt.slice(0, 50)}`;
+// Na 1ª visita tudo conta como visto (sem enxurrada de "novos"); depois, só o que surgir depois da última visita à aba.
+let VISTAS = store.get('afund_nov_v1', null);
+const NOVAS_SESSAO = new Set();
+function novidadesFav(ts) {
+  const desde = isoDia(Date.now() - DIAS_NOV * 864e5);
+  return ts.flatMap(t => novidadesDe(t, desde)).sort((x, y) => y.d.localeCompare(x.d) || x.t.localeCompare(y.t));
+}
+function contarNovas() {
+  const ts = Object.keys(FAV).filter(t => POR[t]);
+  if (VISTAS === null) { VISTAS = novidadesFav(ts).map(chaveNov); store.set('afund_nov_v1', VISTAS); }
+  const vistas = new Set(VISTAS);
+  return novidadesFav(ts).filter(n => !vistas.has(chaveNov(n))).length;
+}
+function atualizarBadge() {
+  const n = contarNovas(), b = $('#bdgnov');
+  if (!b) return;
+  b.hidden = !n; b.textContent = n > 9 ? '9+' : String(n);
+  b.setAttribute('aria-label', `${n} novidade${n === 1 ? '' : 's'}`);
+}
+function marcarVistas(ts) {
+  const todas = novidadesFav(ts), vistas = new Set(VISTAS || []);
+  todas.forEach(n => { if (!vistas.has(chaveNov(n))) NOVAS_SESSAO.add(chaveNov(n)); });
+  VISTAS = todas.map(chaveNov); store.set('afund_nov_v1', VISTAS);
+  atualizarBadge();
+}
+function jaVistas(t) {  // ao favoritar, o histórico recente da ação não conta como novidade
+  if (VISTAS === null) return;
+  VISTAS = VISTAS.concat(novidadesDe(t, isoDia(Date.now() - DIAS_NOV * 864e5)).map(chaveNov)); store.set('afund_nov_v1', VISTAS);
+}
+function itemNov(n, comTicker) {
+  const [rot, cls] = CAT_NOV[n.cat] || [n.cat, ''];
+  return `<div class="nv"><div class="qd">${dCurta(n.d).slice(0, 5)}</div><div class="tx"><div class="tp">${comTicker ? `<span class="tkf">${n.t}</span>` : ''}<span class="b ${cls}">${rot}</span>${NOVAS_SESSAO.has(chaveNov(n)) ? '<span class="nw">novo</span>' : ''}</div>
+    ${n.html ? n.txt : esc(n.txt)}${n.url ? ` <a href="${n.url}" target="_blank" rel="noopener">documento ↗</a>` : ''}</div></div>`;
+}
+let NOV_TODAS = false;
+function blocoNovidades(ts) {
+  const todas = novidadesFav(ts);
+  // marca as novas antes de desenhar (marcarVistas, chamado depois, só grava)
+  const vistas = new Set(VISTAS || []);
+  todas.forEach(n => { if (VISTAS !== null && !vistas.has(chaveNov(n))) NOVAS_SESSAO.add(chaveNov(n)); });
+  let h = '';
+  // próximos pagamentos: soma o que a mesma ação paga no mesmo dia (ex.: vários JCP trimestrais pagos juntos)
+  const grp = {};
+  ts.forEach(t => (POR[t].pv || []).filter(p => p[3] && p[3] >= HOJE).forEach(p => {
+    const k = t + '|' + p[3], g = (grp[k] ||= {t, pag: p[3], v: 0, tipos: new Set(), n: 0});
+    g.v += p[1]; g.tipos.add(p[2]); g.n++;
+  }));
+  const prox = Object.values(grp).sort((x, y) => x.pag.localeCompare(y.pag) || x.t.localeCompare(y.t));
+  if (prox.length) {
+    h += `<h3 class="sec">Próximos pagamentos <span class="muted small">${prox.length}</span></h3><div class="box nvl">` +
+      prox.map(g => `<div class="nv"><div class="qd">${dCurta(g.pag).slice(0, 5)}</div><div class="tx"><div class="tp"><span class="tkf">${g.t}</span>${[...g.tipos].map(x => `<span class="b ok">${esc(x)}</span>`).join('')}</div>${brlProv(g.v)} por ação${g.n > 1 ? ` <span class="muted small">(${g.n} proventos)</span>` : ''}</div></div>`).join('') + '</div>';
+  }
+  h += `<h3 class="sec">Novidades <span class="muted small">últimos ${DIAS_NOV} dias</span></h3>`;
+  if (!todas.length) return h + '<p class="hint">Nenhum provento, fato relevante ou aviso das suas favoritas nos últimos 60 dias.</p>';
+  const lim = NOV_TODAS ? todas.length : 8;
+  h += '<div class="box nvl">' + todas.slice(0, lim).map(n => itemNov(n, true)).join('') +
+    (todas.length > 8 ? `<button class="nvmais" id="novmais" type="button">${NOV_TODAS ? 'Mostrar menos' : `Ver todas (${todas.length})`}</button>` : '') + '</div>';
+  return h + '<p class="src">Proventos: Fundamentus · comunicados: CVM.</p>';
+}
+function dProventos(a) {
+  const ano = isoDia(Date.now() - 365 * 864e5), pv = a.pv || [];
+  const ult = pv.filter(p => p[0] >= ano && p[0] <= HOJE), soma = ult.reduce((s, p) => s + p[1], 0);
+  let h = '<h3 class="sec">Proventos por ação</h3>';
+  if (!pv.length) h += '<p class="hint">Nenhum dividendo ou JCP no último ano.</p>';
+  else {
+    h += `<div class="stats"><div class="stat"><span class="ml">Pago nos últimos 12 meses</span><span class="mv">${brlProv(soma)}</span></div>
+      <div class="stat"><span class="ml">Sobre a cotação atual</span><span class="mv">${ok(a.c) && a.c > 0 ? fmt(soma / a.c * 100, 'pct') : '—'}</span></div></div>
+      <div class="box"><table class="pvt"><thead><tr><th>Data com</th><th>Tipo</th><th>Valor</th><th>Pagamento</th></tr></thead><tbody>` +
+      pv.slice(0, 24).map(p => `<tr class="${p[3] && p[3] >= HOJE ? 'fut' : ''}"><td>${dCurta(p[0])}</td><td>${esc(p[2])}</td><td>${brlProv(p[1])}</td><td>${dCurta(p[3])}</td></tr>`).join('') +
+      '</tbody></table></div><p class="src">Em verde, pagamentos ainda por vir. JCP é bruto (há 15% de IR na fonte). Fonte: Fundamentus.</p>';
+  }
+  const ev = (a.ev || []).map(e => ({t: a.t, d: e[0], cat: e[1], txt: e[2], url: linkCVM(e)}));
+  h += '<h3 class="sec">Comunicados à CVM <span class="muted small">últimos 4 meses</span></h3>';
+  h += ev.length ? '<div class="box nvl">' + ev.map(n => itemNov(n, false)).join('') + '</div><p class="src">Fatos relevantes, avisos aos acionistas e comunicados sobre proventos, bonificações e operações relevantes. Fonte: CVM.</p>'
+    : '<p class="hint">Nenhum fato relevante ou aviso aos acionistas nos últimos 4 meses.</p>';
+  return h;
 }
 
 /* =================================================================== DETALHE */
@@ -647,7 +761,7 @@ function dHolder(a) {
   }
   return h + '<p class="src">Método inspirado no Canal do Holder: 80% da análise está na DRE; valuation é ignorado. ROE aparece nas outras abas, mas o Holder o considera inútil para escolher empresa.</p>';
 }
-const ABAS = [['resumo', 'Resumo', dResumo], ['holder', 'Holder', dHolder], ['num', 'Números', dNumeros], ['hist', 'Histórico', dHist], ['setor', 'Setor', dSetor]];
+const ABAS = [['resumo', 'Resumo', dResumo], ['holder', 'Holder', dHolder], ['num', 'Números', dNumeros], ['hist', 'Histórico', dHist], ['setor', 'Setor', dSetor], ['prov', 'Proventos', dProventos]];
 function abrirDetalhe(t, aba) {
   const a = POR[t], d = $('#detalhe');
   const abaOk = ABAS.some(x => x[0] === aba) ? aba : 'resumo';
@@ -771,6 +885,7 @@ function telaFavoritas() {
   if (ts.length) h += `<div class="controw"><div id="contagem">${ts.length} favorita${ts.length === 1 ? '' : 's'}</div><button class="mini" id="copiarFav" type="button">Copiar lista</button></div>`;
   if (!store.on) h += '<div class="alert warn">Este navegador não permite guardar dados: as favoritas e notas somem ao fechar a página.</div>';
   if (!ts.length) h += '<div class="empty"><b>⭐</b>Nenhuma favorita ainda.<br>Toque na estrela ☆ de uma ação para guardá-la aqui.</div>';
+  else h += blocoNovidades(ts);
   const grupos = {};
   ts.forEach(t => (grupos[POR[t].s || 'Setor não identificado'] ||= []).push(t));
   for (const s of Object.keys(grupos).sort((a, b) => a.localeCompare(b))) {
@@ -786,6 +901,7 @@ function telaFavoritas() {
     }
   }
   $('#tela').innerHTML = h;
+  marcarVistas(ts);
 }
 
 /* =================================================================== SOBRE */
@@ -794,6 +910,7 @@ function telaSobre() {
     <div class="box" style="padding:14px"><p style="margin-top:0"><b>É um retrato.</b> Os dados foram gerados em <b>${esc(dataBR(D.gerado_em))}</b> a partir do app do computador. Para atualizar, rode <code>python gerar_mobile.py</code> lá e abra o arquivo novo.</p>
     <p><b>Funciona sem internet</b>, mas não busca cotações nem gera resumos — só mostra os que já estavam salvos. Os resumos de negócio são escritos pelo Claude Code a cada trimestre e publicados junto com os dados.</p>
     <p><b>Favoritas, notas e comparador</b> ficam guardados só neste navegador (não sincronizam com o app do computador).</p>
+    <p><b>Novidades das favoritas</b> (comunicados atualizados em ${esc(dataBR(D.novidades_em))}): dividendos e JCP vêm do Fundamentus (data com, valor por ação e pagamento); fatos relevantes, avisos aos acionistas, bonificações, desdobramentos e grupamentos vêm do arquivo público da CVM, com link para o documento original. O número vermelho na aba Favoritas conta o que apareceu desde a última vez que você abriu a aba. Não há notificação no celular: as novidades chegam quando o site é publicado de novo.</p>
     <p><b>Filtro Sócio</b> (fixo nesta prévia; olha 5 anos de balanço, não só o último): ON final 3 · liquidez ≥ R$ 1 mi/dia · lucro em todos os 5 últimos anos · ROIC típico de 5 anos ≥ 12% e hoje ≥ 10% (8% e 6% em energia, saneamento e gás) · Dív.Líq/EBITDA &lt; 3 hoje e em 4 dos 5 últimos anos (&lt; 4 com receita protegida — utilities, rodovias, ferrovias —, &lt; 5 com proteção alta). Bancos e seguradoras: ROE típico ≥ 15% e hoje ≥ 12%, sem critério de dívida.</p>
     <p><b>Selo de consistência (◆ 0–5):</b> quantos de 5 testes de história a empresa passa em até 10 anos de balanços — lucro quase sempre positivo, lucro crescente, ROE ≥ 15% em 4 dos últimos 5 anos, Dív.Líq/EBITDA &lt; 3 em 4 dos últimos 5 e caixa operacional positivo em 4 dos últimos 5 (os dois últimos não se aplicam a bancos).</p>
     <p><b>Filtro Holder</b> (inspirado no Canal do Holder): ações ON, não estatais, com resultado financeiro de no máximo 25% do EBITDA somando os últimos 5 anos; bancos e seguradoras ficam de fora. <b>Alertas</b> (não eliminam): Dív.Líq/EBITDA &gt; 4, menos de 8 anos de histórico, caixa operacional bem abaixo do EBITDA e valor de mercado &lt; R$ 1 bi.</p>
@@ -829,6 +946,7 @@ document.addEventListener('click', e => {
   if (t.closest('#chipEst')) { ST.semEst = !ST.semEst; ST.limite = 60; $('#chipEst').setAttribute('aria-pressed', ST.semEst); desenharLista(); return; }
   if (t.closest('#chipCons')) { ST.cons = !ST.cons; ST.limite = 60; $('#chipCons').setAttribute('aria-pressed', ST.cons); desenharLista(); return; }
   if (t.closest('#chipOn')) { ST.on = !ST.on; ST.limite = 60; $('#chipOn').setAttribute('aria-pressed', ST.on); desenharLista(); return; }
+  if (t.closest('#novmais')) { NOV_TODAS = !NOV_TODAS; desenharTela(); return; }
   if (t.closest('#copiarLista')) { abrirFolha(ULTIMA, 'ação', 'ações', 'Todas as ações do filtro atual, na ordem da tela.'); return; }
   if (t.closest('#copiarFav')) { abrirFolha(Object.keys(FAV).filter(x => POR[x]).sort().map(x => POR[x]), 'favorita', 'favoritas', 'Suas favoritas, em ordem alfabética.'); return; }
   if (t.closest('#ffechar') || t.id === 'folha') { $('#folha').classList.remove('on'); return; }
@@ -873,6 +991,7 @@ document.addEventListener('change', e => {
 try { if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js'); } catch (e) {}
 
 render();
+atualizarBadge();
 </script>
 </body>
 </html>

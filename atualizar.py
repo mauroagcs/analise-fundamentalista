@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 import consistencia
 import cvm
 import db
+import eventos
 import fundamentus
 import gerar_resumos
 
@@ -50,6 +51,17 @@ def main() -> None:
         print("Baixando balanços anuais da CVM…")
         db.salvar_historico(cvm.baixar_historico())
     n = consistencia.completar_codigos_cvm(tickers)
+
+    # Novidades: sempre baixa (proventos e comunicados mudam todo dia). Falha aqui não bloqueia o resto.
+    print("Baixando proventos e comunicados à CVM…")
+    try:
+        prov, falhas = eventos.baixar_proventos_em_lote(tickers)
+        db.salvar_proventos(prov, [t for t in tickers if t not in falhas])
+        db.salvar_comunicados(eventos.baixar_comunicados())
+        if falhas:
+            print(f"  proventos: {len(falhas)} ações falharam (ex.: {', '.join(falhas[:5])}).")
+    except Exception as e:  # noqa: BLE001 - novidades são extra; o resto dos dados já foi salvo
+        print(f"  ⚠️ novidades não atualizadas: {e}")
     print(f"Pronto: {len(tickers)} ações; {n} códigos CVM novos.")
     if msg := gerar_resumos.aviso():  # só avisa: não bloqueia a atualização
         print(msg)

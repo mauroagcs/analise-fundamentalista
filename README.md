@@ -220,6 +220,11 @@ ROIC não se aplica a banco.
 - **CVM** (dados abertos, DFP anual): histórico de 10 anos de receita, lucro, patrimônio, dívida, EBIT, resultado
   financeiro, D&A, caixa operacional, capex e dividendos.
   O Fundamentus só publica esse histórico como imagem, por isso a CVM.
+- **Novidades das favoritas** (`eventos.py`, baixadas a cada `atualizar.py`): dividendos e JCP de
+  `proventos.php` do Fundamentus (data com, valor por ação, pagamento) e comunicados do arquivo aberto IPE da CVM
+  (fatos relevantes, avisos aos acionistas, bonificações, desdobramentos, grupamentos e comunicados sobre proventos
+  ou operações relevantes, dos últimos 120 dias, com link para o documento). No celular aparecem na aba Favoritas
+  (próximos pagamentos e novidades de 60 dias, com contador do que é novo) e na aba Proventos de cada ação.
 
 ## Notas e limitações
 
