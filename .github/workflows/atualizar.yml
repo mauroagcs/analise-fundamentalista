@@ -1,0 +1,62 @@
+# Atualiza os dados do app todo dia e republica o site do celular (GitHub Pages, pasta docs/).
+# O banco (dados/analise.db) não vai para o git: fica guardado no cache do Actions entre uma execução e outra.
+# Para rodar na hora: aba Actions > "Atualizar dados do app" > Run workflow.
+name: Atualizar dados do app
+
+on:
+  schedule:
+    - cron: "17 1 * * *"   # 22h17 em Brasília, todos os dias (o horário do GitHub é UTC e pode atrasar alguns minutos)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: atualizar-dados
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-mobile.txt
+
+      - name: Instalar dependências
+        run: pip install -r requirements-mobile.txt
+
+      - name: Recuperar o banco da execução anterior
+        uses: actions/cache/restore@v4
+        with:
+          path: dados
+          key: banco-${{ github.run_id }}
+          restore-keys: banco-
+
+      - name: Baixar dados (Fundamentus, CVM, proventos e comunicados)
+        run: python atualizar.py
+
+      - name: Gerar o site do celular
+        run: python gerar_mobile.py --site docs
+
+      - name: Guardar o banco para amanhã
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: dados
+          key: banco-${{ github.run_id }}
+
+      - name: Publicar
+        run: |
+          if git diff --quiet -- docs; then echo "Nada mudou em docs/."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898099+github-actions[bot]@users.noreply.github.com"
+          git add docs
+          git commit -m "Atualiza dados do app ($(TZ=America/Sao_Paulo date +%d/%m/%Y))"
+          git pull --rebase
+          git push

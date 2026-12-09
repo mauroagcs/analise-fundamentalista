@@ -5,6 +5,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 PY=".venv/bin/python"; [ -x "$PY" ] || PY="python3"
 
+# O GitHub Actions também publica todo dia (.github/workflows/atualizar.yml): traz essas publicações antes.
+git pull --rebase --autostash
+
 $PY atualizar.py
 $PY gerar_mobile.py --site docs   # avisa (sem bloquear) se há resumos de negócio pendentes ou vencidos
 if git diff --quiet -- docs resumos.json && [ -z "$(git ls-files --others --exclude-standard docs resumos.json)" ]; then

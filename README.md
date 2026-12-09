@@ -136,6 +136,14 @@ Para atualizar o site com dados novos, um comando (precisa de `git` autenticado)
 `python atualizar.py` atualiza o banco sem abrir o Streamlit (só baixa o que está velho; `--forcar` baixa tudo).
 `python gerar_mobile.py --site PASTA` gera o site completo (HTML + manifest + service worker + ícones).
 
+### Atualização automática (GitHub Actions)
+
+`.github/workflows/atualizar.yml` roda todo dia às 22h17 (Brasília): baixa os dados (`atualizar.py`), gera o site
+(`gerar_mobile.py --site docs`) e publica no GitHub Pages. O banco fica no cache do Actions entre as execuções.
+Para rodar na hora: aba **Actions** > *Atualizar dados do app* > **Run workflow**. Os resumos de negócio continuam
+sendo escritos pelo Claude Code e publicados com `resumos.json`. Antes de publicar pelo computador,
+`publicar_site.sh` faz `git pull` para trazer as publicações automáticas.
+
 ### Prévia para celular (HTML)
 
 ```bash
