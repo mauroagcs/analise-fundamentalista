@@ -1339,37 +1339,47 @@
   }
  },
  "DEXP3": {
-  "data": "2026-12-06T04:01:46",
+  "data": "2026-12-16T00:31:01",
   "modelo": "claude-opus-5-5",
   "perfil": {
-   "o_que_faz": "Empresa química que fabrica insumos e resinas para outras indústrias, como as de painéis de madeira, tintas e plásticos (segmento petroquímico).",
+   "o_que_faz": "Holding (antiga GPC Participações) que controla a GPC Química, fabricante de formol e resinas usadas em painéis de madeira, colas e tintas, e a Apolo, fabricante de tubos de aço.",
    "segmentos": [
     {
-     "nome": "Químicos e resinas industriais",
+     "nome": "Químico: formol, resinas termofixas e distribuição de metanol (GPC Química)",
      "peso": "principal"
+    },
+    {
+     "nome": "Siderúrgico: tubos de aço com e sem costura (Apolo Tubos e Apolo Tubulars)",
+     "peso": "relevante"
+    },
+    {
+     "nome": "Participações em Metanor e Copenor, em controle conjunto com a Petrobras",
+     "peso": "menor"
     }
    ],
-   "onde_atua": "Brasil.",
-   "como_atua": "Transforma matérias-primas petroquímicas em insumos industriais; a margem depende do custo da matéria-prima e da demanda industrial.",
-   "posicao_mercado": "Empresa de nicho no setor químico brasileiro. Mercado cíclico (vaca leiteira).",
-   "concorrentes": "Braskem, Unigel, importados.",
-   "fosso": "Pouco claro: plantas especializadas e clientes cativos. Ameaças: importação barata, preço de matéria-prima e ciclo industrial.",
-   "controle": "incerto",
-   "controle_detalhe": "",
+   "onde_atua": "Brasil. Fábricas no Rio de Janeiro e no Sul/Sudeste, com clientes nas indústrias moveleira, de painéis (MDF/MDP), construção e óleo e gás.",
+   "como_atua": "Compra metanol, em parte importado, e o transforma em formol e resinas vendidos a fabricantes de painéis e móveis; também revende metanol. A Apolo vende tubos para construção, indústria e óleo e gás. As margens dependem do preço do metanol e do aço e da demanda industrial.",
+   "posicao_mercado": "Um dos principais produtores nacionais de formol e resinas termofixas, mas pequena no conjunto (valor de mercado de R$ 0,8 bilhão). Negócios cíclicos e maduros (vaca leiteira).",
+   "concorrentes": "Química: Hexion/Bakelite, Arclin, Momentive e importados. Tubos: Tenaris, Vallourec e importados (sobretudo chineses).",
+   "fosso": "Moderado no químico: formol é caro de transportar, o que favorece quem produz perto do cliente, e a empresa tem contratos longos com fabricantes de painéis. Fraco nos tubos. Ameaças: preço do metanol, importação de aço barato e dependência de autorização regulatória da ANP para importar metanol; a importação para revenda foi suspensa em janeiro de 2026.",
+   "controle": "dono",
+   "controle_detalhe": "Família Peixoto de Castro (grupo GPC), controladora histórica; conferir no Formulário de Referência",
    "protecao": "baixa",
-   "protecao_motivo": "Químicos com preço cíclico.",
+   "protecao_motivo": "Insumos industriais com preço ligado a commodities (metanol e aço).",
    "pontos_fortes": [
     "Caixa líquido",
-    "Selo de consistência máximo",
-    "Dividendos de 14,4%"
+    "Selo de consistência máximo: lucro em todos os anos",
+    "Ação barata (P/L perto de 5) e dividendos altos (cerca de 15%)",
+    "Reorganização prevista para ficar com 100% da GPC Química e da Apolo"
    ],
    "pontos_fracos": [
-    "Lucro caindo desde 2021",
-    "Empresa pequena",
-    "Pouca informação pública"
+    "Lucro em queda desde o pico de 2021",
+    "Dois negócios cíclicos e sem relação entre si",
+    "Risco regulatório no metanol (ANP)",
+    "Empresa pequena, com pouca cobertura de analistas"
    ],
-   "vs_setor": "ROE de 13,9% e margem de 8,9% acima da mediana (9,9% e 2,6%) e caixa líquido num setor endividado. Receita encolheu 2,1% ao ano.",
-   "sintese": "É preciso acreditar que a empresa mantém margens num setor em crise. A tese quebra com importação barata e queda da demanda."
+   "vs_setor": "ROE de 13,9% e margem de 8,9%, acima da mediana do setor (9,9% e 2,6%), com caixa líquido num setor endividado. A receita encolheu 2,1% ao ano nos últimos anos.",
+   "sintese": "É uma holding barata e com caixa, que paga quase todo o lucro em dividendos. Para investir, é preciso acreditar que esse lucro se mantém. O dividendo de cerca de 15% só se repete se o lucro parar de cair. A tese quebra com metanol caro, aço importado barato ou novas restrições da ANP."
   }
  },
  "DIRR3": {
@@ -2572,35 +2582,42 @@
   }
  },
  "LUXM4": {
-  "data": "2026-12-06T04:05:19",
+  "data": "2026-12-16T00:31:01",
   "modelo": "claude-opus-5-5",
   "perfil": {
-   "o_que_faz": "Holding gaúcha de navegação interior, que transporta cargas pela Lagoa dos Patos e rios do Rio Grande do Sul.",
+   "o_que_faz": "Holding gaúcha que controla a Navegação Aliança, empresa de transporte de cargas em barcaças pela Lagoa dos Patos e pelos rios do Rio Grande do Sul. Também atua em reflorestamento e no aluguel de imóveis.",
    "segmentos": [
     {
-     "nome": "Transporte hidroviário",
+     "nome": "Navegação interior (Navegação Aliança)",
      "peso": "principal"
+    },
+    {
+     "nome": "Florestal (eucalipto) e aluguel de imóveis",
+     "peso": "menor"
     }
    ],
-   "onde_atua": "Rio Grande do Sul.",
-   "como_atua": "Transporta grãos, fertilizantes e outras cargas em barcaças entre o interior e o porto de Rio Grande.",
-   "posicao_mercado": "Operadora de nicho e pequena (receita de R$ 0,16 bilhão).",
-   "concorrentes": "Transporte rodoviário e outras empresas de navegação.",
-   "fosso": "Frota e rotas estabelecidas. Ameaças: concorrência do caminhão e secas.",
+   "onde_atua": "Rio Grande do Sul: hidrovias até o porto de Rio Grande.",
+   "como_atua": "Transporta farelo de soja, trigo, milho, fertilizantes, carvão, madeira e contêineres entre os terminais do interior e o porto de Rio Grande. A receita depende do volume da safra e do frete.",
+   "posicao_mercado": "Operadora de nicho e muito pequena (receita de R$ 0,16 bilhão e valor de mercado de R$ 0,12 bilhão). Negócio maduro, sem crescimento relevante (vaca leiteira).",
+   "concorrentes": "Transporte rodoviário e ferroviário (Rumo) e outras empresas de navegação na hidrovia.",
+   "fosso": "Frota própria e relação antiga com tradings e terminais na única hidrovia relevante do estado. Ameaças: caminhão, secas que baixam o calado, enchentes (como as de 2024) e safras ruins.",
    "controle": "incerto",
-   "controle_detalhe": "Não identificado com segurança",
+   "controle_detalhe": "Sem controlador majoritário identificado: participações de pessoas físicas pulverizadas, com o maior acionista em torno de 4%",
    "protecao": "baixa",
-   "protecao_motivo": "Ligada à safra e ao frete.",
+   "protecao_motivo": "Ligada à safra gaúcha, ao frete e ao clima.",
    "pontos_fortes": [
     "Caixa líquido",
-    "Margem de 10,9%"
+    "Margem de 10,9%, acima do setor",
+    "Ativo difícil de replicar na hidrovia"
    ],
    "pontos_fracos": [
-    "Empresa pequena",
-    "Crescimento de 4,1% ao ano"
+    "Empresa minúscula, com liquidez de cerca de R$ 10 mil por dia: difícil comprar ou vender",
+    "Lucro em queda (R$ 37 milhões em 2024 e R$ 23 milhões em 2025)",
+    "Ação preferencial e pouca informação pública",
+    "Muito exposta ao clima do RS"
    ],
-   "vs_setor": "Margem (10,9% contra 4,0%) e ROE (9,6% contra 2,3%) acima do setor, com caixa líquido contra 3,38x de dívida na mediana. Cresce menos (4,1% contra 12,8%).",
-   "sintese": "É preciso acreditar no crescimento da navegação interior no RS. A tese quebra com quebras de safra."
+   "vs_setor": "Margem (10,9% contra 4,0%) e ROE (9,6% contra 2,3%) acima da mediana do setor, com caixa líquido contra dívida de 3,38x na mediana. Cresce menos (4,1% contra 12,8% ao ano).",
+   "sintese": "É uma empresa pequena, de nicho, com caixa e margem razoável. Para investir, é preciso aceitar a liquidez baixíssima e a dependência da safra e do clima gaúcho. A tese quebra com secas ou enchentes seguidas e com a migração da carga para caminhão ou trem."
   }
  },
  "MDIA3": {
@@ -3623,41 +3640,47 @@
   }
  },
  "SAUD3": {
-  "data": "2026-12-06T03:56:29",
+  "data": "2026-12-16T00:31:01",
   "modelo": "claude-opus-5-5",
   "perfil": {
-   "o_que_faz": "Empresa de planos de saúde e odontológicos do grupo Bradesco, que reúne a antiga Odontoprev e outros negócios de saúde do grupo.",
+   "o_que_faz": "Bradsaúde, a holding de saúde do Bradesco. Surgiu em 2026, quando o banco incorporou à antiga Odontoprev a Bradesco Saúde, a Mediservice, a Atlântica Hospitais e outros negócios de saúde do grupo.",
    "segmentos": [
     {
-     "nome": "Planos de saúde",
+     "nome": "Planos de saúde (Bradesco Saúde, Mediservice)",
      "peso": "principal"
     },
     {
-     "nome": "Planos odontológicos",
+     "nome": "Planos odontológicos (Odontoprev)",
      "peso": "relevante"
+    },
+    {
+     "nome": "Hospitais e serviços (Atlântica Hospitais, Orizon, Meu Doutor Novamed; participações em Fleury e Croma Oncologia)",
+     "peso": "menor"
     }
    ],
-   "onde_atua": "Brasil.",
-   "como_atua": "Cobra mensalidades de empresas e pessoas e paga os atendimentos; a margem vem da gestão do uso dos planos (sinistralidade) e do rendimento do caixa.",
-   "posicao_mercado": "Entre os maiores grupos de saúde suplementar e líder em planos odontológicos no Brasil. Mercado que cresce com o emprego formal (vaca leiteira).",
-   "concorrentes": "Hapvida, SulAmérica (Rede D'Or), Amil, Unimeds.",
-   "fosso": "Canal do Bradesco e escala em planos coletivos. Ameaças: custos médicos subindo acima dos reajustes, regulação da ANS e competição.",
+   "onde_atua": "Brasil, com mais de 13 milhões de beneficiários.",
+   "como_atua": "Cobra mensalidades, sobretudo de planos empresariais, e paga consultas, exames e internações. O lucro vem de manter a sinistralidade (cerca de 84,5% da receita) sob controle e do rendimento das reservas financeiras. Usa a rede de agências do Bradesco para vender.",
+   "posicao_mercado": "Entre os maiores grupos de saúde suplementar do país e líder em planos odontológicos. Forte em planos empresariais de renda mais alta. Mercado que cresce com o emprego formal (vaca leiteira).",
+   "concorrentes": "Hapvida, SulAmérica (Rede D'Or), Amil, Unimeds, Porto Saúde.",
+   "fosso": "Escala, marca e canal do Bradesco, com foco em empresas grandes, que trocam pouco de plano. Ameaças: custo médico acima dos reajustes, regulação da ANS e verticalização dos concorrentes (Hapvida, Rede D'Or).",
    "controle": "dono",
-   "controle_detalhe": "Banco Bradesco",
+   "controle_detalhe": "Banco Bradesco (cerca de 91% das ações)",
    "protecao": "média",
-   "protecao_motivo": "Receita recorrente, mas reajustes limitados pela ANS.",
+   "protecao_motivo": "Receita recorrente e reajustes livres nos planos empresariais, mas margem sensível à sinistralidade.",
    "pontos_fortes": [
-    "Caixa líquido grande",
-    "Margem líquida de 9,8% num setor fraco",
-    "Selo de consistência máximo"
+    "Lucro de R$ 3,5 bilhões nos 9 meses de 2026 (+23%) e ROE em torno de 25%",
+    "Caixa líquido e grandes reservas financeiras",
+    "Dividendos relevantes (R$ 1 bilhão referentes ao 3T26)",
+    "Líder em odontologia, um negócio de margem alta"
    ],
    "pontos_fracos": [
-    "Mudança societária recente dificulta comparar o histórico",
-    "Ação cara (P/L 22,8)",
-    "Custos médicos crescentes"
+    "Histórico do app é só da antiga Odontoprev: P/L, ROE e crescimento distorcidos pela reorganização",
+    "Apenas cerca de 9% das ações em circulação (baixa liquidez para o porte)",
+    "Sinistralidade subindo (84,0% para 84,5%)",
+    "Possível conflito de interesse com o controlador, que também vende seguros"
    ],
-   "vs_setor": "Margem líquida de 9,8% contra mediana negativa do setor e caixa líquido, com ROE e ROIC na mediana (10,7% e 9,2%). Receita cresceu 64,9% ao ano no período, efeito da reorganização.",
-   "sintese": "É preciso acreditar que a empresa controla bem a sinistralidade e usa o canal do Bradesco para crescer. A tese quebra se os custos médicos subirem acima dos reajustes por muito tempo."
+   "vs_setor": "Margem positiva num setor de margem mediana negativa, com caixa líquido. Os números de 12 meses do app (P/L de 21,5 e ROE de 10,7%) misturam a Odontoprev antiga com a empresa nova. Com o lucro de 2026 anualizado (cerca de R$ 4,6 bilhões), o P/L fica perto de 10 e o ROE em torno de 25%.",
+   "sintese": "É a maior operadora de planos empresariais do país, agora listada e controlada pelo Bradesco. Para investir, é preciso acreditar que ela mantém a sinistralidade perto de 84% e que o Bradesco trata bem os minoritários. A tese quebra se os custos médicos subirem acima dos reajustes por muito tempo. Atenção: o histórico do app ainda não reflete a empresa nova."
   }
  },
  "SBFG3": {
