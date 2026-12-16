@@ -77,7 +77,8 @@ def cliente_falso(texto=None, stop="end_turn", erro=None):
 
 LINHA = pd.Series({"ticker": "WEGE3", "empresa": "WEG SA ON N1", "tipo": "ON N1",
                    "setor": "Máquinas e Equipamentos", "subsetor": "Motores"})
-OK = json.dumps({"o_que_faz": "Fabrica motores.", "diferenciais": ["Escala", " "], "pontos_fortes": ["A"],
+OK = json.dumps({"o_que_faz": "Fabrica motores.", "onde_atua": " Brasil e exterior. ", "como_atua": "Vende a indústrias.",
+                 "diferenciais": ["Escala", " "], "vs_setor": "ROE acima da mediana.", "pontos_fortes": ["A"],
                  "pontos_fracos": ["B"], "extra": "ignorado"})
 
 
@@ -88,6 +89,8 @@ class TestPerfilIA(unittest.TestCase):
         self.assertEqual(p["o_que_faz"], "Fabrica motores.")
         self.assertEqual(p["diferenciais"], ["Escala"])  # item vazio descartado
         self.assertNotIn("extra", p)
+        self.assertEqual(p["onde_atua"], "Brasil e exterior.")
+        self.assertEqual(p["vs_setor"], "ROE acima da mediana.")
         kw = cria.chamadas[0]
         self.assertEqual(kw["model"], "claude-opus-5-5")
         self.assertEqual(kw["fallbacks"], "default")
@@ -110,6 +113,51 @@ class TestPerfilIA(unittest.TestCase):
     def test_sem_credencial(self):
         with self.assertRaisesRegex(resumo.ErroIA, "credencial"):
             resumo.gerar_perfil_ia(LINHA, cliente_falso(erro=TypeError("no auth"))[0])
+
+
+    def test_pedido_leva_indicadores_do_setor(self):
+        outros = [linha(ticker=f"B{i}3", roe=10.0, pl=12.0) for i in range(4)]
+        df = prep(linha(ticker="WEGE3", roe=30.0, pl=8.0), *outros)
+        r = df.iloc[0].copy()
+        r["empresa"], r["subsetor"] = "WEG", "Motores"
+        cli, cria = cliente_falso(OK)
+        resumo.gerar_perfil_ia(r, cli, df=df)
+        msg = cria.chamadas[0]["messages"][0]["content"]
+        self.assertIn("ROE (%)", msg)
+        self.assertIn("mediana_setor", msg)
+
+
+class TestSchemaPerfil(unittest.TestCase):
+    def test_schema_tem_campos_novos(self):
+        for k in ("onde_atua", "como_atua", "vs_setor"):
+            self.assertIn(k, resumo.SCHEMA["properties"])
+            self.assertIn(k, resumo.SCHEMA["required"])
+        self.assertEqual(set(resumo.SCHEMA["properties"]), set(resumo.CAMPOS))
+
+    def test_sistema_mantem_regras(self):
+        s = resumo.SISTEMA
+        for trecho in ("Não dê recomendação de compra ou venda", "Não cite números", "Se não reconhecer",
+                       "Intermediários Financeiros", "Previdência e Seguros", "EV/EBITDA", "carteira de crédito",
+                       "spreads", "regulação", "P/VP"):
+            self.assertIn(trecho, s)
+
+    def test_perfil_antigo_compativel(self):
+        antigo = {"o_que_faz": "Banco.", "diferenciais": ["Rede"], "pontos_fortes": [], "pontos_fracos": []}
+        p = resumo.normalizar(antigo)
+        self.assertEqual((p["onde_atua"], p["como_atua"], p["vs_setor"]), ("", "", ""))
+        self.assertEqual(p["diferenciais"], ["Rede"])
+        self.assertFalse(resumo.perfil_completo(antigo))
+        self.assertTrue(resumo.perfil_completo(resumo.normalizar(json.loads(OK))))
+
+    def test_contexto_banco_sem_divida(self):
+        outros = [linha(ticker=f"B{i}3", setor="Intermediários Financeiros", roe=15.0) for i in range(4)]
+        df = prep(linha(setor="Intermediários Financeiros", roe=20.0, mrg_liq=float("nan")), *outros)
+        ctx = resumo.contexto_setor(df, df.iloc[0])
+        self.assertIn("ROE (%)", ctx)
+        self.assertNotIn("Dív.Líq/EBITDA", ctx)
+        self.assertNotIn("EV/EBITDA", ctx)
+        self.assertEqual(ctx["ROE (%)"]["mediana_setor"], "15,0%")
+        self.assertEqual(ctx["ROE (%)"]["percentil_setor"], 80)  # supera 4 das 5 do setor
 
 
 class TestCachePerfil(unittest.TestCase):

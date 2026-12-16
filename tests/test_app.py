@@ -115,6 +115,18 @@ class TestRegras(unittest.TestCase):
             with self.subTest(nome):
                 self.assertFalse(regras.passa_filtro_socio(prep(l)).iloc[0])
 
+    def test_on_final_3_aceita_digito_no_codigo(self):
+        on = regras.eh_on(pd.Series(["B3SA3", "WEGE3", "ITUB11", "AAPL34", "TESV33", "ITUB4", "BBDC3", "3ABC3"]))
+        self.assertEqual(on.tolist(), [True, True, False, False, False, False, True, False])
+        self.assertTrue(regras.passa_filtro_socio(prep(linha(ticker="B3SA3"))).iloc[0])
+        for t in ("ITUB11", "AAPL34"):
+            with self.subTest(t):
+                self.assertFalse(regras.passa_filtro_socio(prep(linha(ticker=t))).iloc[0])
+
+    def test_regex_on_igual_no_celular(self):
+        html = (Path(__file__).parent.parent / "mobile" / "template.html").read_text(encoding="utf-8")
+        self.assertIn(f"/^{regras.REGEX_ON}$/", html)
+
     def test_roe_menor_em_utilities(self):
         self.assertFalse(regras.passa_filtro_socio(prep(linha(roe=12.0))).iloc[0])
         self.assertTrue(regras.passa_filtro_socio(prep(linha(roe=12.0, setor="Energia Elétrica"))).iloc[0])

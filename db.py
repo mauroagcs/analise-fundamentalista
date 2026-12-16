@@ -178,7 +178,15 @@ def ler_perfil(ticker: str) -> dict | None:
     return {**json.loads(r[0]), "_modelo": r[1], "_gerado_em": r[2]}
 
 
-def salvar_perfil(ticker: str, perfil: dict, modelo: str) -> None:
+def salvar_perfil(ticker: str, perfil: dict, modelo: str, gerado_em: str | None = None) -> None:
+    """gerado_em: data original (ao importar de resumos.json); sem ela, agora."""
     with closing(conectar()) as con, con:
         con.execute("INSERT OR REPLACE INTO perfil_ia VALUES (?,?,?,?)",
-                    (ticker, json.dumps(perfil, ensure_ascii=False), modelo, agora()))
+                    (ticker, json.dumps(perfil, ensure_ascii=False), modelo, gerado_em or agora()))
+
+
+def ler_perfis() -> dict[str, dict]:
+    """Todos os perfis: ticker -> {campos..., _modelo, _gerado_em}."""
+    with closing(conectar()) as con:
+        linhas = con.execute("SELECT ticker, conteudo, modelo, gerado_em FROM perfil_ia").fetchall()
+    return {t: {**json.loads(c), "_modelo": m, "_gerado_em": g} for t, c, m, g in linhas}

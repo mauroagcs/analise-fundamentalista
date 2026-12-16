@@ -15,6 +15,7 @@ from pathlib import Path
 import consistencia
 import cvm
 import db
+import gerar_resumos
 import regras
 import resumo
 
@@ -67,6 +68,7 @@ def montar_dados() -> dict:
         print("Histórico CVM não baixado: baixando agora…")
         db.salvar_historico(cvm.baixar_historico())
     consistencia.completar_codigos_cvm(df["ticker"].tolist())
+    gerar_resumos.importar_json()  # o banco não persiste entre sessões: os resumos vêm de resumos.json
 
     chaves = list(regras.INDICADORES)
     criterios = regras.criterios_socio(df)
@@ -99,8 +101,7 @@ def montar_dados() -> dict:
             "h": empacotar_historico(h) if h is not None else None,
             "sl": {"ok": selo["selo_ok"], "n": selo["selo_n"], "al": selo["anos_lucro"], "t": [[n, o, d] for n, o, d in selo["testes"]]}
                   if selo else None,
-            "ia": {k: perfil[k] for k in ("o_que_faz", "diferenciais", "pontos_fortes", "pontos_fracos")}
-                  | {"em": perfil["_gerado_em"][:10]} if perfil else None,
+            "ia": resumo.normalizar(perfil) | {"em": perfil["_gerado_em"][:10]} if perfil else None,
         })
 
     setores = sorted(df["setor"].dropna().unique())

@@ -10,6 +10,9 @@ import pandas as pd
 SETORES_FINANCEIROS = {"Intermediários Financeiros", "Previdência e Seguros"}
 SETORES_UTILITIES = {"Energia Elétrica", "Água e Saneamento", "Gás"}
 AVISO_FINANCEIRA = "Analisar à parte"
+# Ação ON: 4 caracteres (1ª letra, demais letras ou dígitos, ex.: B3SA3) + final 3.
+# Fica de fora: units (final 11) e BDRs (33, 34…, 6 caracteres). Mesma regra em mobile/template.html.
+REGEX_ON = r"[A-Z][A-Z0-9]{3}3"
 
 
 @dataclass(frozen=True)
@@ -86,6 +89,11 @@ def preparar(df: pd.DataFrame) -> pd.DataFrame:
 
 
 # ------------------------------------------------------------------ Filtro Sócio
+def eh_on(tickers: pd.Series) -> pd.Series:
+    """True para ações ON (final 3), inclusive com dígito no código (B3SA3). Units e BDRs ficam de fora."""
+    return tickers.astype(str).str.fullmatch(REGEX_ON)
+
+
 @dataclass
 class ParametrosSocio:
     liq_min: float = 1_000_000.0
@@ -99,7 +107,7 @@ def criterios_socio(df: pd.DataFrame, p: ParametrosSocio = ParametrosSocio()) ->
     """Um booleano por critério (NaN conta como reprovado). Bancos/seguradoras: Dív./EBITDA não se aplica."""
     roe_min = np.where(df["utility"], p.roe_min_utilities, p.roe_min)
     out = pd.DataFrame({
-        "ON (final 3)": df["ticker"].str.fullmatch(r"[A-Z]{4}3"),  # exclui units (11) e BDRs (33, 34…)
+        "ON (final 3)": eh_on(df["ticker"]),
         "Liquidez": df["liq_2m"] >= p.liq_min,
         "ROE": df["roe"] > roe_min,
         # O Fundamentus não informa margem líquida de bancos/seguradoras: vale lucro líquido 12m > 0.

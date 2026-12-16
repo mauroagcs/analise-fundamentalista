@@ -1,4 +1,8 @@
-"""Resumo da empresa: pontos fortes/fracos pelos números (local) e perfil do negócio via Claude (opcional)."""
+"""Resumo da empresa: pontos fortes/fracos pelos números (local) e perfil do negócio.
+
+O perfil do negócio é escrito pelo Claude Code (gerar_resumos.py) e guardado em resumos.json; o botão do app
+do computador (gerar_perfil_ia, via API) é opcional.
+"""
 from __future__ import annotations
 
 import json
@@ -132,18 +136,29 @@ class ErroIA(RuntimeError):
     pass
 
 
+CAMPOS_TEXTO = ("o_que_faz", "onde_atua", "como_atua", "vs_setor")
+CAMPOS_LISTA = ("diferenciais", "pontos_fortes", "pontos_fracos")
+CAMPOS = ("o_que_faz", "onde_atua", "como_atua", "diferenciais", "vs_setor", "pontos_fortes", "pontos_fracos")
+CAMPOS_NOVOS = ("onde_atua", "como_atua", "vs_setor")  # perfis antigos não têm: contam como "a refazer"
+
 SCHEMA = {
     "type": "object",
     "properties": {
-        "o_que_faz": {"type": "string", "description": "2 a 3 frases: o que a empresa faz e como ganha dinheiro."},
+        "o_que_faz": {"type": "string", "description": "2 a 3 frases: o que a empresa faz."},
+        "onde_atua": {"type": "string", "description": "2 a 3 frases: geografia (estados, países) e segmentos em que atua."},
+        "como_atua": {"type": "string",
+                      "description": "2 a 3 frases: modelo de negócio, canais de venda e como ganha dinheiro."},
         "diferenciais": {"type": "array", "items": {"type": "string"},
                          "description": "2 a 4 vantagens competitivas duradouras (marca, escala, custo, regulação, rede...)."},
+        "vs_setor": {"type": "string",
+                     "description": "2 a 4 frases comparando a empresa com o setor, usando só os indicadores, medianas "
+                                    "e percentis fornecidos no pedido."},
         "pontos_fortes": {"type": "array", "items": {"type": "string"},
                           "description": "2 a 4 pontos fortes do negócio (não repita indicadores financeiros)."},
         "pontos_fracos": {"type": "array", "items": {"type": "string"},
                           "description": "2 a 4 pontos fracos e riscos do negócio (não repita indicadores financeiros)."},
     },
-    "required": ["o_que_faz", "diferenciais", "pontos_fortes", "pontos_fracos"],
+    "required": list(CAMPOS),
     "additionalProperties": False,
 }
 
@@ -151,20 +166,61 @@ SISTEMA = (
     "Você é um analista de ações brasileiras que escreve para um investidor de longo prazo (buy and hold, "
     "mentalidade de sócio). Responda em português do Brasil, de forma concreta e breve, sem jargão desnecessário. "
     "Use apenas o que você sabe com segurança sobre a empresa. Se não reconhecer a empresa ou tiver dúvida, diga isso "
-    "em 'o_que_faz' em vez de inventar, e deixe as listas vazias. Não cite números (receita, lucro, participação "
-    "de mercado) a menos que tenha certeza. Não dê recomendação de compra ou venda. Os indicadores financeiros já são "
-    "mostrados separadamente: foque em negócio, mercado, concorrência, regulação e riscos."
+    "em 'o_que_faz' em vez de inventar, deixe 'onde_atua' e 'como_atua' vazios e as listas vazias. Não cite números "
+    "(receita, lucro, participação de mercado) a menos que tenha certeza. Não dê recomendação de compra ou venda. "
+    "Em 'o_que_faz', 'onde_atua', 'como_atua', 'diferenciais' e nos pontos fortes/fracos, foque em negócio, mercado, "
+    "concorrência, regulação e riscos (os indicadores financeiros já são mostrados separadamente). "
+    "Em 'vs_setor', compare a empresa com o setor usando apenas os indicadores, as medianas do setor e os percentis "
+    "informados no pedido (percentil = % das empresas do setor que ela supera); não invente outros números. "
+    "Bancos e seguradoras (setores 'Intermediários Financeiros' e 'Previdência e Seguros'): no 'vs_setor' não use "
+    "Dív.Líq/EBITDA nem EV/EBITDA (não se aplicam); compare por ROE, P/L, P/VP, dividend yield e consistência do "
+    "lucro. Para eles, mencione qualidade da carteira de crédito, spreads e regulação quando souber com segurança."
 )
 
+# Indicadores enviados para o 'vs_setor' (bancos/seguradoras: sem os de dívida/EBITDA, que ficam NaN em regras.preparar).
+INDICADORES_CONTEXTO = ("pl", "pvp", "ev_ebitda", "dy", "roe", "roic", "mrg_liq", "div_liq_ebitda",
+                        "liq_corr", "cresc_rec_5a")
 
-def gerar_perfil_ia(r: pd.Series, cliente=None) -> dict:
-    """Pede ao Claude um perfil qualitativo. Envia apenas dados públicos da empresa (nome, ticker, setor)."""
+
+def contexto_setor(df: pd.DataFrame, r: pd.Series) -> dict:
+    """Indicadores principais da ação com a mediana e o percentil no setor (base do 'vs_setor')."""
+    setor = r["setor"] if isinstance(r["setor"], str) else None
+    financeira = bool(r.get("financeira", False))
+    out = {}
+    for k in INDICADORES_CONTEXTO:
+        if financeira and k in regras.NAO_SE_APLICAM_A_FINANCEIRAS:
+            continue
+        v = r.get(k)
+        if v is None or pd.isna(v):
+            continue
+        med = regras.mediana_setor(df, setor, k) if setor else np.nan
+        pc = regras.percentil_no_setor(df, setor, k, v) if setor else np.nan
+        tipo = regras.INDICADORES[k].tipo
+        out[regras.INDICADORES[k].rotulo] = {
+            "valor": fmt(v, tipo),
+            "mediana_setor": None if pd.isna(med) else fmt(med, tipo),
+            "percentil_setor": None if pd.isna(pc) else round(pc),
+        }
+    return out
+
+
+def _pedido(r: pd.Series, contexto: dict | None) -> str:
+    txt = (f"Empresa: {r['empresa']}\nTicker: {r['ticker']}\nTipo da ação: {r['tipo']}\n"
+           f"Setor: {r['setor']}\nSubsetor: {r['subsetor']}\n")
+    if contexto:
+        txt += "\nIndicadores (valor, mediana do setor, percentil no setor):\n" + json.dumps(contexto, ensure_ascii=False)
+    return txt + "\n\nFaça o perfil do negócio desta empresa listada na B3."
+
+
+def gerar_perfil_ia(r: pd.Series, cliente=None, df: pd.DataFrame | None = None) -> dict:
+    """Pede ao Claude um perfil qualitativo. Envia apenas dados públicos (nome, ticker, setor e indicadores).
+
+    Uso opcional (botão do app do computador, exige ANTHROPIC_API_KEY). O fluxo principal é gerar_resumos.py.
+    """
     import anthropic  # import tardio: o app funciona sem o pacote/chave
 
     cliente = cliente or anthropic.Anthropic()
-    pedido = (f"Empresa: {r['empresa']}\nTicker: {r['ticker']}\nTipo da ação: {r['tipo']}\n"
-              f"Setor: {r['setor']}\nSubsetor: {r['subsetor']}\n\n"
-              "Faça o perfil do negócio desta empresa listada na B3.")
+    pedido = _pedido(r, contexto_setor(df, r) if df is not None else None)
     try:
         resp = cliente.beta.messages.create(
             model=MODELO_IA, max_tokens=8000, system=SISTEMA,
@@ -196,11 +252,13 @@ def gerar_perfil_ia(r: pd.Series, cliente=None) -> dict:
 
 
 def normalizar(bruto: dict) -> dict:
-    """Garante o formato (strings e listas de strings) antes de guardar/exibir."""
+    """Garante o formato (strings e listas de strings) antes de guardar/exibir. Campo ausente = vazio
+    (perfis antigos não têm onde_atua, como_atua e vs_setor)."""
     lista = lambda v: [str(x).strip() for x in v if str(x).strip()] if isinstance(v, list) else []  # noqa: E731
-    return {
-        "o_que_faz": str(bruto.get("o_que_faz", "")).strip(),
-        "diferenciais": lista(bruto.get("diferenciais")),
-        "pontos_fortes": lista(bruto.get("pontos_fortes")),
-        "pontos_fracos": lista(bruto.get("pontos_fracos")),
-    }
+    texto = lambda v: str(v).strip() if isinstance(v, (str, int, float)) else ""  # noqa: E731
+    return {k: (lista(bruto.get(k)) if k in CAMPOS_LISTA else texto(bruto.get(k))) for k in CAMPOS}
+
+
+def perfil_completo(bruto: dict | None) -> bool:
+    """O perfil guardado já tem os campos do schema atual?"""
+    return bool(bruto) and all(k in bruto for k in CAMPOS_NOVOS)

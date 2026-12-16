@@ -49,26 +49,33 @@ def _lista(titulo_ajuda: str, itens: list[str], icone: str) -> None:
 
 
 def _resumo(df: pd.DataFrame, r: pd.Series, ticker: str) -> None:
-    perfil = db.ler_perfil(ticker)
+    bruto = db.ler_perfil(ticker)
+    # normalizar: perfis antigos não têm onde_atua/como_atua/vs_setor
+    perfil = resumo.normalizar(bruto) | {k: bruto[k] for k in ("_modelo", "_gerado_em")} if bruto else None
 
     st.subheader("O que a empresa faz")
     if perfil:
         st.markdown(perfil["o_que_faz"] or "_Sem descrição._")
+        for campo, titulo in (("onde_atua", "Onde atua"), ("como_atua", "Como atua")):
+            if perfil[campo]:
+                st.markdown(f"**{titulo}**  \n{perfil[campo]}")
         if perfil["diferenciais"]:
             st.markdown("**Diferenciais competitivos**")
             for d in perfil["diferenciais"]:
                 st.markdown(f"- {d}")
+        if perfil["vs_setor"]:
+            st.markdown(f"**Comparação com o setor**  \n{perfil['vs_setor']}")
         st.caption(f"🧠 Gerado por IA ({perfil['_modelo']}) em {perfil['_gerado_em'][:10]}, a partir do conhecimento "
                    "geral do modelo — pode estar desatualizado ou impreciso. Confirme no Formulário de Referência "
                    "da empresa (RI/CVM) antes de decidir.")
     else:
-        st.info("Descrição e diferenciais não existem nos dados do Fundamentus/CVM. Posso pedir ao Claude um resumo "
-                "do negócio; o resultado fica salvo localmente. Só são enviados nome, ticker e setor da empresa.")
+        st.info("Esta ação ainda não tem resumo de negócio. Peça ao Claude Code para gerar (gerar_resumos.py) ou, "
+                "se tiver ANTHROPIC_API_KEY, use o botão abaixo. Só são enviados nome, ticker, setor e indicadores.")
     rotulo = "🔁 Gerar de novo" if perfil else "🧠 Gerar resumo com IA"
     if st.button(rotulo, key=f"ia_{ticker}"):
         with st.spinner("Consultando o Claude…"):
             try:
-                db.salvar_perfil(ticker, resumo.gerar_perfil_ia(r), resumo.MODELO_IA)
+                db.salvar_perfil(ticker, resumo.gerar_perfil_ia(r, df=df), resumo.MODELO_IA)
             except resumo.ErroIA as e:
                 st.error(str(e))
             else:

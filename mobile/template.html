@@ -333,7 +333,7 @@ const ORDENS = {
 function filtrar() {
   const q = semAcento(ST.q.trim());
   const lista = ACOES.filter(a =>
-    (!ST.socio || a.socio) && (!ST.on || /^[A-Z]{4}3$/.test(a.t)) && (!ST.cons || (a.sl && a.sl.ok >= 4)) &&
+    (!ST.socio || a.socio) && (!ST.on || /^[A-Z][A-Z0-9]{3}3$/.test(a.t)) && (!ST.cons || (a.sl && a.sl.ok >= 4)) &&
     (!ST.setor || a.s === ST.setor) && (!q || a.busca.includes(q)));
   const [, f, dir] = ORDENS[ST.ordem];
   return lista.sort((x, y) => {
@@ -412,11 +412,14 @@ function painelSelo(a) {
 function dResumo(a) {
   let h = '<h3 class="sec">O que a empresa faz</h3>';
   if (a.ia) {
-    h += `<div class="box" style="padding:12px 14px"><p style="margin:0">${esc(a.ia.o_que_faz)}</p>
-      ${a.ia.diferenciais.length ? '<p style="margin:10px 0 0"><b>Diferenciais competitivos</b></p><ul class="dif">' + a.ia.diferenciais.map(d => `<li>${esc(d)}</li>`).join('') + '</ul>' : ''}</div>
-      <p class="src">🧠 Gerado por IA em ${esc(a.ia.em)} a partir do conhecimento geral do modelo — pode estar desatualizado ou impreciso. Confirme no Formulário de Referência da empresa.</p>`;
+    const ia = a.ia, par = (t, x) => x ? `<p style="margin:10px 0 0"><b>${t}</b></p><p style="margin:4px 0 0">${esc(x)}</p>` : '';
+    h += `<div class="box" style="padding:12px 14px"><p style="margin:0">${esc(ia.o_que_faz)}</p>
+      ${par('Onde atua', ia.onde_atua)}${par('Como atua', ia.como_atua)}
+      ${ia.diferenciais && ia.diferenciais.length ? '<p style="margin:10px 0 0"><b>Diferenciais competitivos</b></p><ul class="dif">' + ia.diferenciais.map(d => `<li>${esc(d)}</li>`).join('') + '</ul>' : ''}</div>
+      ${ia.vs_setor ? `<h3 class="sec">Comparação com o setor</h3><div class="box" style="padding:12px 14px"><p style="margin:0">${esc(ia.vs_setor)}</p></div>` : ''}
+      <p class="src">🧠 Gerado por IA em ${esc(dataBR(ia.em))} a partir do conhecimento geral do modelo — pode estar desatualizado ou impreciso. Confirme no Formulário de Referência da empresa.</p>`;
   } else {
-    h += '<div class="alert warn">Esta ação ainda não tem resumo de negócio. Gere no app do computador (aba Resumo → “Gerar resumo com IA”) e exporte a prévia de novo.</div>';
+    h += '<div class="alert warn">Esta ação ainda não tem resumo de negócio. Peça ao Claude Code para gerar e publique de novo.</div>';
   }
   h += '<h3 class="sec">Checklist de sócio</h3><div class="checks">' +
     D.criterios.map((c, i) => `<span class="b ${a.cs[i] ? 'ok' : 'no'}">${a.cs[i] ? '✓' : '✗'} ${esc(c)}</span>`).join('') + '</div>';

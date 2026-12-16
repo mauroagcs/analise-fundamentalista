@@ -39,17 +39,45 @@ Depois disso o app funciona offline com o que está salvo. Para rodar os testes:
 - **📊 Pontos fortes e fracos pelos números:** sempre disponíveis, calculados localmente com regras fixas
   (ex.: ROE ≥ 15% é forte; Dív.Líq/EBITDA > 3 é fraco; classe da ação ON/Novo Mercado vs. PN) e comparados com a
   mediana do setor. Com o histórico CVM baixado, entram também consistência de lucro e ROE.
-- **🧠 O que faz, diferenciais e pontos do negócio:** não existem nos dados do Fundamentus/CVM, então vêm do Claude
-  (`claude-opus-5-5`) quando você clica em **Gerar resumo com IA**. Para isso defina a chave antes de rodar:
+- **🧠 Perfil do negócio:** o que faz, onde atua, como atua, diferenciais, comparação com o setor e pontos fortes/
+  fracos do negócio. Não existem nos dados do Fundamentus/CVM: são **escritos pelo Claude Code** (na sua assinatura,
+  sem chave de API) e guardados em `resumos.json`, versionado no repositório. O celular só exibe.
+  - Público-alvo: ações que passam no Filtro Sócio, com selo de consistência ≥ 4, favoritas do app do computador e a
+    lista fixa `TICKERS_EXTRAS` no topo de `gerar_resumos.py` (hoje `["BBDC3"]`).
+  - Um resumo vence em **90 dias** (`DIAS_VALIDADE_RESUMO`, ciclo trimestral de balanços) ou quando não tem os campos
+    do schema atual.
+  - A comparação com o setor usa os indicadores da ação, a mediana e o percentil no setor. Para bancos e seguradoras
+    não usa Dív.Líq/EBITDA nem EV/EBITDA: compara ROE, P/L, P/VP, dividend yield e consistência do lucro.
+
+  ```bash
+  python gerar_resumos.py --pendentes [--limite 20]   # JSON com o que falta e os dados para escrever
+  python gerar_resumos.py --salvar lote.json          # valida e grava no banco e em resumos.json
+  ```
+
+  O texto vem do conhecimento geral do modelo: pode estar desatualizado ou impreciso. Confirme no Formulário de
+  Referência da empresa.
+- **Botão "Gerar resumo com IA" (opcional, só no app do computador):** chama a API da Anthropic (`claude-opus-5-5`)
+  para uma ação. Só funciona com `ANTHROPIC_API_KEY` definida. Sem chave, o resto do app funciona normalmente:
 
   ```bash
   export ANTHROPIC_API_KEY="sk-ant-..."
   streamlit run app.py
   ```
 
-  Só são enviados nome, ticker, tipo e setor da empresa. O resultado fica salvo em `dados/analise.db` (sem custo ao
-  reabrir; "Gerar de novo" refaz). O texto vem do conhecimento geral do modelo: pode estar desatualizado ou impreciso —
-  confirme no Formulário de Referência da empresa. Sem chave, o resto do app funciona normalmente.
+  São enviados nome, ticker, tipo, setor e os indicadores da ação vs. setor. O resultado fica em `dados/analise.db`.
+
+### Rotina trimestral (dados + resumos)
+
+A cada ~3 meses, depois da divulgação dos balanços (meados de **maio**, **agosto** e **novembro**, e fim de
+**fevereiro/março** para o balanço anual), abra uma **sessão nova no Claude Code na web** neste repositório e peça:
+
+> atualize os dados e os resumos vencidos e publique
+
+O Claude Code roda `python atualizar.py` (que avisa `⚠ N resumos pendentes ou vencidos`), `python gerar_resumos.py
+--pendentes`, escreve e salva os resumos em lotes, roda `python gerar_mobile.py --site docs` e faz commit e push.
+Como `--pendentes` só lista o que falta, se a cota acabar no meio basta pedir de novo numa sessão nova. Não há
+agendamento automático. `atualizar.py` e `publicar_site.sh` só **avisam** dos resumos pendentes, sem bloquear a
+publicação. A sessão precisa de acesso à rede para `www.fundamentus.com.br` e `dados.cvm.gov.br`.
 
 ### Consistência ao longo dos anos (selo ◆ 0–5)
 
@@ -97,13 +125,13 @@ python -m http.server 8000 --directory dados    # opcional: serve na rede local
 Abra `http://IP-DO-COMPUTADOR:8000/app_mobile.html` no celular (mesmo Wi-Fi), ou envie o arquivo para o celular.
 Tem Screener (com Filtro Sócio), detalhe da ação (resumo, números vs. setor, histórico, setor), comparador e favoritas
 com notas. É um **retrato** dos dados do banco no momento da geração: atualize no app e gere de novo. Funciona sem
-internet, mas não busca cotações nem gera resumo de IA (mostra os já salvos). Favoritas, notas e comparador ficam
+internet, mas não busca cotações nem gera resumos (mostra os já salvos em `resumos.json`). Favoritas, notas e comparador ficam
 guardados só no navegador do celular. Se o celular abrir o arquivo numa visualização que bloqueia
 armazenamento, a página avisa na aba Favoritas; servir por `http.server` resolve.
 
 ### Filtro Sócio (padrão, ajustável na tela)
 
-- Somente ações **ON com final 3** (exclui PN, units e BDRs)
+- Somente ações **ON com final 3**, inclusive com dígito no código, como B3SA3 (exclui PN, units e BDRs; regra em `regras.REGEX_ON`)
 - Liquidez média ≥ **R$ 1 milhão/dia**
 - **ROE > 15%** (**> 10%** em utilities: energia elétrica, água e saneamento, gás)
 - **Margem líquida > 0**
@@ -146,9 +174,13 @@ app.py           navegação + barra lateral
 fundamentus.py   scraping (resultado.php, detalhes.php)
 cvm.py           histórico anual (DFP) da CVM
 db.py            SQLite (cache, favoritas, histórico)
-resumo.py        pontos fortes/fracos pelos números + perfil via Claude
+resumo.py        pontos fortes/fracos pelos números + schema do perfil do negócio (e botão opcional via API)
+gerar_resumos.py lista resumos pendentes/vencidos e grava os escritos pelo Claude Code
+resumos.json     perfis do negócio (versionado: o banco em dados/ não é)
+atualizar.py     atualiza o banco sem interface
+gerar_mobile.py  gera a prévia mobile / site PWA (docs/)
 regras.py        indicadores derivados, Filtro Sócio, medianas, formatação
 ui.py            dados em cache, atualização, gráficos
 telas/           screener, individual, comparador, favoritas
-tests/           parsers (HTML real salvo) e regras
+tests/           parsers (HTML real salvo), regras, resumos
 ```

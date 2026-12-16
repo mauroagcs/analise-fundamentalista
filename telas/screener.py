@@ -104,7 +104,7 @@ def render() -> None:
     if liq_min:
         mask &= df["liq_2m"] >= liq_min
     if on_only:
-        mask &= df["ticker"].str.fullmatch(r"[A-Z]{4}3")
+        mask &= regras.eh_on(df["ticker"])
     if setores_sel:
         mask &= df["setor"].isin(setores_sel)
     if busca:
