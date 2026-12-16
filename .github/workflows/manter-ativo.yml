@@ -1,0 +1,30 @@
+# O GitHub desliga tarefas agendadas de repositórios sem nenhum commit em 60 dias.
+# A atualização diária já faz commits; esta tarefa é a reserva para quando ela parar (ex.: site fora do ar):
+# nos dias 1 e 15 de cada mês, se o último commit tiver 40 dias ou mais, grava um commit pequeno.
+name: Manter agendamentos ativos
+
+on:
+  schedule:
+    - cron: "41 12 1,15 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  manter-ativo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Commit de atividade, se o repositório estiver parado há 40 dias ou mais
+        run: |
+          dias=$(( ( $(date +%s) - $(git log -1 --format=%ct) ) / 86400 ))
+          echo "Último commit há $dias dias."
+          if [ "$dias" -lt 40 ]; then echo "Repositório ativo: nada a fazer."; exit 0; fi
+          date -u +%Y-%m-%dT%H:%M:%SZ > .github/ultima-atividade
+          git config user.name "github-actions[bot]"
+          git config user.email "41898099+github-actions[bot]@users.noreply.github.com"
+          git add .github/ultima-atividade
+          git commit -m "Mantém os agendamentos ativos"
+          git push
