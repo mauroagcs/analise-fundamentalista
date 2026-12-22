@@ -7,6 +7,7 @@ Depois, gere a prévia mobile com:  python gerar_mobile.py [--site PASTA]
 from __future__ import annotations
 
 import argparse
+import time
 from datetime import datetime, timedelta
 
 import consistencia
@@ -43,9 +44,15 @@ def main() -> None:
     if pendentes:
         print(f"Baixando setor e dívida de {len(pendentes)} ações…")
         registros, falhas = fundamentus.baixar_detalhes_em_lote(pendentes)
+        if falhas:  # site lento ou limitando acessos: espera e tenta de novo, devagar
+            time.sleep(30)
+            mais, falhas = fundamentus.baixar_detalhes_em_lote(falhas, workers=2)
+            registros += mais
         db.salvar_detalhes(registros)
         if len(falhas) > MAX_FALHAS * len(pendentes):
-            raise SystemExit(f"{len(falhas)} de {len(pendentes)} detalhes falharam (ex.: {', '.join(falhas[:5])}).")
+            # Não aborta: os detalhes antigos continuam no banco e os que faltaram são tentados amanhã.
+            print(f"AVISO: {len(falhas)} de {len(pendentes)} detalhes falharam (ex.: {', '.join(falhas[:5])}); "
+                  "ficam os dados anteriores.")
 
     if args.forcar or historico_velho():
         print("Baixando balanços anuais da CVM…")
